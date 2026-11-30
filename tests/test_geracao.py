@@ -58,17 +58,17 @@ def test_aceita_cartoes_fieis_e_descarta_o_resto():
 
 
 def test_respeita_quantidade():
-    item = {"trecho": 10, "pergunta": "P{}?", "resposta": "ATP"}
-    llm = LLMFalso(_json(*[{**item, "pergunta": f"P{i}?"} for i in range(8)]))
+    item = {"trecho": 10, "pergunta": "Qual é o item?", "resposta": "ATP"}
+    llm = LLMFalso(_json(*[{**item, "pergunta": f"Qual é o item {i}?"} for i in range(8)]))
     assert len(gerar_cartoes(llm, TRECHOS, quantidade=3).cartoes) == 3
 
 
 @pytest.mark.parametrize(
     "bruto",
     [
-        '```json\n{"cartoes": [{"trecho": 10, "pergunta": "P?", "resposta": "ATP"}]}\n```',
-        'Aqui estão: {"cartoes": [{"trecho": 10, "pergunta": "P?", "resposta": "ATP"}]} Fim!',
-        '[{"trecho": 10, "pergunta": "P?", "resposta": "ATP"}]',
+        '```json\n{"cartoes": [{"trecho": 10, "pergunta": "Qual?", "resposta": "ATP"}]}\n```',
+        'Aqui estão: {"cartoes": [{"trecho": 10, "pergunta": "Qual?", "resposta": "ATP"}]} Fim!',
+        '[{"trecho": 10, "pergunta": "Qual?", "resposta": "ATP"}]',
     ],
 )
 def test_interpreta_formatos_comuns(bruto):

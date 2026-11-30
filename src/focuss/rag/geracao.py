@@ -19,17 +19,39 @@ from typing import Protocol
 import httpx
 
 from focuss.rag.fidelidade import resposta_fiel
+from focuss.rag.qualidade import (
+    limpar_resposta,
+    pergunta_valida,
+    resposta_valida,
+    sem_barra_perdida,
+)
 
 MAXIMO_PERGUNTA = 300
 MAXIMO_RESPOSTA = 400
 
 SISTEMA = """Você cria flashcards de estudo em português do Brasil para estudantes com TDAH.
+
 Regras obrigatórias:
 1. Use SOMENTE as informações dos trechos fornecidos. Não use conhecimento externo.
-2. Cada cartão cobre UMA ideia. Pergunta direta; resposta curta (até 2 frases),
-   usando de preferência as mesmas palavras do trecho.
-3. Indique em "trecho" o número do trecho de onde a resposta foi tirada.
-4. Se os trechos não tiverem informação suficiente, crie menos cartões ou nenhum.
+2. Cada cartão cobre UMA ideia só. Nunca junte várias perguntas em uma.
+3. A pergunta é aberta e começa com Qual, O que, Como, Por que, Quando ou Explique.
+   NUNCA faça pergunta de sim ou não.
+4. A pergunta se entende sozinha: diga o assunto (ex.: "no mapa de Karnaugh",
+   "em um circuito combinacional"). Nada de "isso", "ele" ou "o texto".
+5. A resposta tem de 1 a 2 frases completas, que façam sentido sem a pergunta,
+   usando as palavras do trecho. Não escreva o número do trecho na resposta.
+6. Prefira o que vale a pena lembrar: definições, diferenças, causas, regras e passos
+   de um procedimento. Ignore sumário, índice, títulos, enunciados de exercícios e
+   avisos sobre notação.
+7. Indique em "trecho" o número do trecho de onde a resposta foi tirada.
+8. Se os trechos não tiverem conteúdo bom, crie menos cartões ou nenhum.
+
+Exemplo de cartão BOM:
+{"trecho": 7, "pergunta": "O que caracteriza um circuito combinacional?",
+ "resposta": "Suas saídas dependem só da combinação atual das entradas; ele não tem memória."}
+Exemplos RUINS (não faça): "A saída depende do estado anterior?" (sim/não);
+"Qual é a notação para negação, OU, E e OU exclusivo?" (várias ideias juntas).
+
 Responda APENAS com JSON neste formato, sem texto antes ou depois:
 {"cartoes": [{"trecho": 12, "pergunta": "...", "resposta": "..."}]}"""
 
@@ -67,7 +89,7 @@ class ClienteOpenAICompativel:
         url_base: str,
         modelo: str,
         chave: str = "",
-        tempo_limite: float = 90.0,
+        tempo_limite: float = 180.0,  # modelo local de 8B no notebook leva de 40 a 120 s
         transporte: httpx.BaseTransport | None = None,
     ) -> None:
         self.modelo = modelo
@@ -83,6 +105,7 @@ class ClienteOpenAICompativel:
         corpo = {
             "model": self.modelo,
             "temperature": 0.2,  # baixa: queremos fidelidade, não criatividade
+            "response_format": {"type": "json_object"},  # Ollama, Gemini e OpenRouter aceitam
             "messages": [
                 {"role": "system", "content": sistema},
                 {"role": "user", "content": usuario},
@@ -110,7 +133,8 @@ def cliente_do_ambiente() -> ClienteOpenAICompativel | None:
     url, modelo = os.environ.get("FOCUSS_LLM_URL"), os.environ.get("FOCUSS_LLM_MODELO")
     if not url or not modelo:
         return None
-    return ClienteOpenAICompativel(url, modelo, os.environ.get("FOCUSS_LLM_CHAVE", ""))
+    tempo = float(os.environ.get("FOCUSS_LLM_TEMPO_LIMITE") or 180)
+    return ClienteOpenAICompativel(url, modelo, os.environ.get("FOCUSS_LLM_CHAVE", ""), tempo)
 
 
 def montar_pedido(trechos: list[TrechoParaGerar], quantidade: int) -> str:
@@ -123,8 +147,14 @@ def gerar_cartoes(
 ) -> ResultadoGeracao:
     if not trechos:
         return ResultadoGeracao([], 0)
-    bruto = cliente.completar(SISTEMA, montar_pedido(trechos, quantidade))
-    return filtrar(interpretar(bruto), {t.id: t.texto for t in trechos}, quantidade)
+    pedido = montar_pedido(trechos, quantidade)
+    bruto = cliente.completar(SISTEMA, pedido)  # erros de rede ou limite sobem direto
+    try:
+        brutos = interpretar(bruto)
+    except ErroGeracao:
+        # Modelos pequenos às vezes escapam do JSON; uma segunda tentativa costuma bastar.
+        brutos = interpretar(cliente.completar(SISTEMA, pedido))
+    return filtrar(brutos, {t.id: t.texto for t in trechos}, quantidade)
 
 
 def interpretar(bruto: str) -> list[dict]:
@@ -156,11 +186,15 @@ def filtrar(
 
 def _validar(item: dict, textos_por_trecho: dict[int, str]) -> CartaoGerado | None:
     trecho_id = _como_id(item.get("trecho"))
-    pergunta = str(item.get("pergunta") or "").strip()
-    resposta = str(item.get("resposta") or "").strip()
+    pergunta = " ".join(str(item.get("pergunta") or "").split())
+    resposta = limpar_resposta(str(item.get("resposta") or ""))
     if trecho_id not in textos_por_trecho or not pergunta or not resposta:
         return None
     if len(pergunta) > MAXIMO_PERGUNTA or len(resposta) > MAXIMO_RESPOSTA:
+        return None
+    if not pergunta_valida(pergunta) or not resposta_valida(resposta):
+        return None
+    if not sem_barra_perdida(f"{pergunta} {resposta}"):
         return None
     if not resposta_fiel(resposta, textos_por_trecho[trecho_id]):
         return None

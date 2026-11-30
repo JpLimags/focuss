@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from focuss.dados.modelos import Documento, Flashcard
 from focuss.rag.geracao import ClienteLLM, TrechoParaGerar, gerar_cartoes
+from focuss.rag.qualidade import trecho_util
 from focuss.servicos.cartoes import criar_rascunho
 from focuss.servicos.recuperacao import MotorBusca
 
@@ -29,11 +30,13 @@ def gerar_rascunhos(
     quantidade: int = 5,
 ) -> ResultadoRascunhos:
     """Com tópico: usa os trechos mais parecidos. Sem tópico: trechos espalhados pelo documento."""
-    trechos = (
-        [t for t, _ in motor.buscar(sessao, documento, topico, TRECHOS_POR_PEDIDO)]
-        if topico and topico.strip()
-        else _espalhados(documento.trechos, TRECHOS_POR_PEDIDO)
-    )
+    # Sumário, índice e trechos quase vazios não vão para o LLM: só geravam cartões ruins.
+    if topico and topico.strip():
+        achados = motor.buscar(sessao, documento, topico, 2 * TRECHOS_POR_PEDIDO)
+        trechos = [t for t, _ in achados if trecho_util(t.texto)][:TRECHOS_POR_PEDIDO]
+    else:
+        uteis = [t for t in documento.trechos if trecho_util(t.texto)]
+        trechos = _espalhados(uteis, TRECHOS_POR_PEDIDO)
     resultado = gerar_cartoes(
         cliente, [TrechoParaGerar(t.id, t.texto) for t in trechos], quantidade
     )

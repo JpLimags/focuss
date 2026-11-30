@@ -435,7 +435,7 @@ function abrirGeracao(docId) {
     const form = ev.target;
     const topico = document.getElementById(`topico-${docId}`).value.trim();
     const quantidade = Number(document.getElementById(`qtd-${docId}`).value);
-    form.innerHTML = `<p class="nota">Gerando cartões a partir do seu material. Pode levar até 1 minuto.</p>
+    form.innerHTML = `<p class="nota">Gerando cartões a partir do seu material. Com o modelo local, pode levar até 2 minutos.</p>
       <div class="barra andando"><i></i></div>`;
     try {
       const r = await api(`/documentos/${docId}/gerar`, {

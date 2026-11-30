@@ -22,7 +22,7 @@ class LLMEco:
         cartoes = [
             {
                 "trecho": int(i),
-                "pergunta": f"Pergunta do trecho {i}?",
+                "pergunta": f"Qual é o conteúdo do trecho {i}?",
                 "resposta": "mitocondria ATP",
             }
             for i in ids
