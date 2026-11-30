@@ -14,10 +14,12 @@ dependencies = [
     "sentence-transformers",
     "faiss-cpu",
     "numpy",
+    "httpx",
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5", "httpx"]
+dev = ["pytest>=8", "ruff>=0.5"]
 
 [build-system]
 requires = ["setuptools>=68"]

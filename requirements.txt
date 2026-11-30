@@ -17,7 +17,10 @@ python-multipart==0.0.33
 bcrypt==5.0.0
 itsdangerous==2.2.0
 
+# Gerador de cartões (LLM por API compatível com OpenAI) e configuração via .env
+httpx==0.28.1
+python-dotenv==1.2.4
+
 # Testes e lint
 pytest==9.2.0
 ruff==0.17.3
-httpx==0.28.1

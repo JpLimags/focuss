@@ -1,0 +1,189 @@
+"""Geração de flashcards restrita aos trechos (RF08).
+
+Fluxo: os trechos recuperados vão no prompt com um rótulo [T<id>]; o LLM devolve JSON;
+cada cartão é validado (trecho existe, campos ok, resposta fiel ao trecho). O que não
+passar é descartado, nunca corrigido "no chute".
+
+O cliente fala o formato de chat da OpenAI, que Kimi (Moonshot), OpenRouter, Gemini,
+Groq e Ollama também aceitam: trocar de provedor é só mudar URL, modelo e chave.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass
+from typing import Protocol
+
+import httpx
+
+from focuss.rag.fidelidade import resposta_fiel
+
+MAXIMO_PERGUNTA = 300
+MAXIMO_RESPOSTA = 400
+
+SISTEMA = """Você cria flashcards de estudo em português do Brasil para estudantes com TDAH.
+Regras obrigatórias:
+1. Use SOMENTE as informações dos trechos fornecidos. Não use conhecimento externo.
+2. Cada cartão cobre UMA ideia. Pergunta direta; resposta curta (até 2 frases),
+   usando de preferência as mesmas palavras do trecho.
+3. Indique em "trecho" o número do trecho de onde a resposta foi tirada.
+4. Se os trechos não tiverem informação suficiente, crie menos cartões ou nenhum.
+Responda APENAS com JSON neste formato, sem texto antes ou depois:
+{"cartoes": [{"trecho": 12, "pergunta": "...", "resposta": "..."}]}"""
+
+
+class ErroGeracao(Exception):
+    """Erro com mensagem pronta para mostrar ao aluno."""
+
+
+class ClienteLLM(Protocol):
+    def completar(self, sistema: str, usuario: str) -> str: ...
+
+
+@dataclass(frozen=True)
+class TrechoParaGerar:
+    id: int
+    texto: str
+
+
+@dataclass(frozen=True)
+class CartaoGerado:
+    trecho_id: int
+    pergunta: str
+    resposta: str
+
+
+@dataclass(frozen=True)
+class ResultadoGeracao:
+    cartoes: list[CartaoGerado]
+    descartados: int
+
+
+class ClienteOpenAICompativel:
+    def __init__(
+        self,
+        url_base: str,
+        modelo: str,
+        chave: str = "",
+        tempo_limite: float = 90.0,
+        transporte: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.modelo = modelo
+        cabecalhos = {"Authorization": f"Bearer {chave}"} if chave else {}
+        self._http = httpx.Client(
+            base_url=url_base.rstrip("/") + "/",
+            headers=cabecalhos,
+            timeout=tempo_limite,
+            transport=transporte,
+        )
+
+    def completar(self, sistema: str, usuario: str) -> str:
+        corpo = {
+            "model": self.modelo,
+            "temperature": 0.2,  # baixa: queremos fidelidade, não criatividade
+            "messages": [
+                {"role": "system", "content": sistema},
+                {"role": "user", "content": usuario},
+            ],
+        }
+        try:
+            r = self._http.post("chat/completions", json=corpo)
+        except httpx.HTTPError as erro:
+            raise ErroGeracao("Não foi possível falar com o gerador de cartões.") from erro
+        if r.status_code == 429:
+            raise ErroGeracao("Limite de uso do gerador atingido. Tente de novo mais tarde.")
+        if r.status_code >= 400:
+            raise ErroGeracao(f"O gerador de cartões recusou o pedido (erro {r.status_code}).")
+        try:
+            return r.json()["choices"][0]["message"]["content"] or ""
+        except (ValueError, KeyError, IndexError, TypeError) as erro:
+            raise ErroGeracao("O gerador de cartões devolveu uma resposta inesperada.") from erro
+
+
+def cliente_do_ambiente() -> ClienteOpenAICompativel | None:
+    """Lê FOCUSS_LLM_URL, FOCUSS_LLM_MODELO e FOCUSS_LLM_CHAVE (ou do arquivo .env).
+
+    Sem URL e modelo, o gerador fica desligado e o resto do sistema funciona normalmente.
+    """
+    url, modelo = os.environ.get("FOCUSS_LLM_URL"), os.environ.get("FOCUSS_LLM_MODELO")
+    if not url or not modelo:
+        return None
+    return ClienteOpenAICompativel(url, modelo, os.environ.get("FOCUSS_LLM_CHAVE", ""))
+
+
+def montar_pedido(trechos: list[TrechoParaGerar], quantidade: int) -> str:
+    blocos = "\n\n".join(f"[T{t.id}]\n{t.texto}" for t in trechos)
+    return f"Crie até {quantidade} flashcards a partir destes trechos:\n\n{blocos}"
+
+
+def gerar_cartoes(
+    cliente: ClienteLLM, trechos: list[TrechoParaGerar], quantidade: int
+) -> ResultadoGeracao:
+    if not trechos:
+        return ResultadoGeracao([], 0)
+    bruto = cliente.completar(SISTEMA, montar_pedido(trechos, quantidade))
+    return filtrar(interpretar(bruto), {t.id: t.texto for t in trechos}, quantidade)
+
+
+def interpretar(bruto: str) -> list[dict]:
+    """Extrai a lista de cartões do texto do LLM, tolerando ```json e texto em volta."""
+    for candidato in _candidatos_json(bruto):
+        try:
+            dados = json.loads(candidato)
+        except json.JSONDecodeError:
+            continue
+        lista = dados.get("cartoes") if isinstance(dados, dict) else dados
+        if isinstance(lista, list):
+            return [c for c in lista if isinstance(c, dict)]
+    raise ErroGeracao("O gerador de cartões devolveu um formato inválido. Tente de novo.")
+
+
+def filtrar(
+    brutos: list[dict], textos_por_trecho: dict[int, str], quantidade: int
+) -> ResultadoGeracao:
+    aceitos: list[CartaoGerado] = []
+    vistos: set[str] = set()
+    for item in brutos:
+        cartao = _validar(item, textos_por_trecho)
+        chave = cartao.pergunta.lower() if cartao else ""
+        if cartao and chave not in vistos and len(aceitos) < quantidade:
+            aceitos.append(cartao)
+            vistos.add(chave)
+    return ResultadoGeracao(aceitos, descartados=len(brutos) - len(aceitos))
+
+
+def _validar(item: dict, textos_por_trecho: dict[int, str]) -> CartaoGerado | None:
+    trecho_id = _como_id(item.get("trecho"))
+    pergunta = str(item.get("pergunta") or "").strip()
+    resposta = str(item.get("resposta") or "").strip()
+    if trecho_id not in textos_por_trecho or not pergunta or not resposta:
+        return None
+    if len(pergunta) > MAXIMO_PERGUNTA or len(resposta) > MAXIMO_RESPOSTA:
+        return None
+    if not resposta_fiel(resposta, textos_por_trecho[trecho_id]):
+        return None
+    return CartaoGerado(trecho_id, pergunta, resposta)
+
+
+def _como_id(valor) -> int | None:
+    """Aceita 12, "12" ou "T12"."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        return valor
+    if isinstance(valor, str) and (achado := re.fullmatch(r"\s*T?(\d+)\s*", valor)):
+        return int(achado.group(1))
+    return None
+
+
+def _candidatos_json(bruto: str) -> list[str]:
+    candidatos = [bruto.strip()]
+    if cerca := re.search(r"```(?:json)?\s*(.*?)```", bruto, re.DOTALL):
+        candidatos.append(cerca.group(1).strip())
+    for abre, fecha in (("{", "}"), ("[", "]")):
+        inicio, fim = bruto.find(abre), bruto.rfind(fecha)
+        if 0 <= inicio < fim:
+            candidatos.append(bruto[inicio : fim + 1])
+    return candidatos
