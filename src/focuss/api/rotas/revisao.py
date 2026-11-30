@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from focuss.api.dependencias import CHAVE_INICIO_SESSAO, Agora, Banco, Hoje, Logado
 from focuss.api.esquemas import (
     CartaoSaida,
+    ConquistaSaida,
     DadosResposta,
     HojeSaida,
     RespostaSaida,
@@ -18,7 +19,7 @@ from focuss.api.esquemas import (
 )
 from focuss.core.sm2 import Botao
 from focuss.dados.modelos import StatusCartao
-from focuss.servicos import cartoes, revisao
+from focuss.servicos import cartoes, progresso, revisao
 from focuss.servicos.cartoes import ErroCartao, NaoEncontrado
 
 router = APIRouter(prefix="/api", tags=["revisão"])
@@ -64,7 +65,14 @@ def rota_responder(
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(erro)) from erro
     except ErroCartao as erro:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(erro)) from erro
-    return RespostaSaida(**r.__dict__)
+    novas = progresso.verificar_conquistas(sessao, usuario) if r.contou else []
+    return RespostaSaida(
+        **r.__dict__,
+        novas_conquistas=[
+            ConquistaSaida(codigo=c.codigo, titulo=c.titulo, descricao=c.descricao, obtida=True)
+            for c in novas
+        ],
+    )
 
 
 @router.post("/sessao/pausar")

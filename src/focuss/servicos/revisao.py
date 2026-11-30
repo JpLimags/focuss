@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from focuss.core import sm2
-from focuss.core.gamification import atualizar_sequencia, nivel_do_xp, xp_da_resposta
+from focuss.core.gamification import avancar_sequencia, nivel_do_xp, xp_da_resposta
 from focuss.core.sessao import LIMITE_CARTOES_SESSAO, Resumo, deve_sugerir_pausa, resumir
 from focuss.core.sm2 import Botao
 from focuss.dados.modelos import (
@@ -88,8 +88,9 @@ def responder(
     if vencido:
         agendamento.aplicar(sm2.calcular(agendamento.para_dominio(), botao.value, hoje))
         perfil.xp_total += xp
-        # TODO(RN): descanso livre semanal ainda não é controlado; por ora, sempre False.
-        perfil.sequencia = atualizar_sequencia(perfil.sequencia, perfil.ultimo_dia_estudo, hoje)
+        perfil.sequencia, perfil.descanso_usado_em = avancar_sequencia(
+            perfil.sequencia, perfil.ultimo_dia_estudo, hoje, perfil.descanso_usado_em
+        )
         perfil.ultimo_dia_estudo = hoje
     cartao.respostas.append(
         RespostaCartao(botao=botao, revisao_agendada=vencido, xp_ganho=xp, respondido_em=agora)

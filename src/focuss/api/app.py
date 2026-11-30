@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
-from focuss.api.rotas import cartoes, contas, documentos, revisao
+from focuss.api.rotas import cartoes, contas, documentos, progresso, revisao
 from focuss.dados.banco import criar_engine, criar_tabelas, fabrica_de_sessoes
 from focuss.rag.embeddings import CodificadorSentenceTransformers
 from focuss.rag.geracao import ClienteLLM, cliente_do_ambiente
@@ -49,6 +49,6 @@ def criar_app(
     chave = chave_secreta or os.environ.get("FOCUSS_SECRET_KEY") or secrets.token_hex(32)
     app.add_middleware(SessionMiddleware, secret_key=chave, same_site="lax", https_only=False)
 
-    for modulo in (contas, documentos, cartoes, revisao):
+    for modulo in (contas, documentos, cartoes, revisao, progresso):
         app.include_router(modulo.router)
     return app

@@ -1,8 +1,22 @@
 from fastapi import APIRouter, HTTPException, Request, status
 
-from focuss.api.dependencias import CHAVE_USUARIO, Banco, Logado
-from focuss.api.esquemas import DadosCadastro, DadosLogin, UsuarioSaida
-from focuss.servicos.contas import ErroCadastro, autenticar, cadastrar
+from focuss.api.dependencias import CHAVE_USUARIO, Banco, Logado, Motor
+from focuss.api.esquemas import (
+    DadosCadastro,
+    DadosExclusao,
+    DadosLogin,
+    DadosPreferencias,
+    ResumoExclusao,
+    UsuarioSaida,
+)
+from focuss.servicos.contas import (
+    ErroCadastro,
+    autenticar,
+    cadastrar,
+    definir_modo_foco,
+    excluir_conta,
+)
+from focuss.servicos.progresso import resumo_para_exclusao
 
 router = APIRouter(prefix="/api", tags=["contas"])
 
@@ -35,3 +49,30 @@ def rota_logout(request: Request) -> None:
 @router.get("/eu")
 def rota_eu(usuario: Logado) -> UsuarioSaida:
     return UsuarioSaida.de(usuario)
+
+
+@router.patch("/eu")
+def rota_preferencias(dados: DadosPreferencias, usuario: Logado) -> UsuarioSaida:
+    """Liga ou desliga o modo foco (RF34)."""
+    return UsuarioSaida.de(definir_modo_foco(usuario, dados.modo_foco))
+
+
+@router.get("/eu/exclusao")
+def rota_resumo_exclusao(usuario: Logado, sessao: Banco) -> ResumoExclusao:
+    """O que será apagado, para a tela de confirmação (RF03)."""
+    return ResumoExclusao(**resumo_para_exclusao(sessao, usuario))
+
+
+@router.post("/eu/excluir", status_code=status.HTTP_204_NO_CONTENT)
+def rota_excluir_conta(
+    dados: DadosExclusao, request: Request, usuario: Logado, sessao: Banco, motor: Motor
+) -> None:
+    """Apaga a conta, os dados no banco e os índices FAISS de cada documento (RF03)."""
+    try:
+        documentos = excluir_conta(sessao, usuario, dados.senha)
+    except ErroCadastro as erro:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(erro)) from erro
+    sessao.commit()  # só apaga os índices depois que o banco confirmou a exclusão
+    for documento_id in documentos:
+        motor.remover(documento_id)
+    request.session.clear()

@@ -44,6 +44,9 @@ class Usuario(Base):
     perfil: Mapped[PerfilJogador] = relationship(
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
     )
+    conquistas: Mapped[list[ConquistaObtida]] = relationship(
+        back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class Documento(Base):
@@ -178,9 +181,24 @@ class PerfilJogador(Base):
     xp_total: Mapped[int] = mapped_column(default=0)
     sequencia: Mapped[int] = mapped_column(default=0)
     ultimo_dia_estudo: Mapped[date | None]
+    descanso_usado_em: Mapped[date | None]  # dia pulado coberto pelo descanso livre semanal
 
     usuario: Mapped[Usuario] = relationship(back_populates="perfil")
 
     @property
     def nivel(self) -> int:
         return nivel_do_xp(self.xp_total)
+
+
+class ConquistaObtida(Base):
+    """Conquista concedida (RF32). A restrição única garante que vem uma vez só."""
+
+    __tablename__ = "conquistas_obtidas"
+    __table_args__ = (UniqueConstraint("usuario_id", "codigo"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"))
+    codigo: Mapped[str] = mapped_column(String(50))
+    concedida_em: Mapped[datetime] = mapped_column(default=_agora)
+
+    usuario: Mapped[Usuario] = relationship(back_populates="conquistas")

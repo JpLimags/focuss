@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -41,6 +41,28 @@ def criar_tabelas(engine: Engine) -> None:
     from focuss.dados import modelos  # noqa: F401  (registra as classes no Base)
 
     Base.metadata.create_all(engine)
+    _adicionar_colunas_novas(engine)
+
+
+def _adicionar_colunas_novas(engine: Engine) -> None:
+    """Migração mínima: create_all não altera tabelas que já existem.
+
+    Acrescenta colunas novas que aceitam nulo (ex.: PerfilJogador.descanso_usado_em) em
+    bancos criados por versões anteriores. Mudanças maiores exigiriam o Alembic.
+    """
+    inspetor = inspect(engine)
+    with engine.begin() as conexao:
+        for tabela in Base.metadata.sorted_tables:
+            if not inspetor.has_table(tabela.name):
+                continue
+            existentes = {c["name"] for c in inspetor.get_columns(tabela.name)}
+            for coluna in tabela.columns:
+                if coluna.name in existentes or not coluna.nullable:
+                    continue
+                tipo = coluna.type.compile(dialect=engine.dialect)
+                conexao.execute(
+                    text(f'ALTER TABLE "{tabela.name}" ADD COLUMN "{coluna.name}" {tipo}')
+                )
 
 
 def fabrica_de_sessoes(engine: Engine) -> sessionmaker[Session]:

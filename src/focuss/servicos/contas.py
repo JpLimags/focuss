@@ -46,6 +46,25 @@ def autenticar(sessao: Session, email: str, senha: str) -> Usuario | None:
     return usuario if usuario and senha_ok else None
 
 
+def definir_modo_foco(usuario: Usuario, ligado: bool) -> Usuario:
+    """Modo foco (RF34): só muda a apresentação; XP e agenda seguem iguais."""
+    usuario.modo_foco = ligado
+    return usuario
+
+
+def excluir_conta(sessao: Session, usuario: Usuario, senha: str) -> list[int]:
+    """Apaga a conta e tudo dela (RF03). Pede a senha de novo para confirmar.
+
+    Devolve os ids dos documentos apagados: quem chama remove os índices vetoriais.
+    """
+    if not _conferir(senha, usuario.senha_hash):
+        raise ErroCadastro("Senha incorreta. A conta não foi excluída.")
+    documentos = [d.id for d in usuario.documentos]
+    sessao.delete(usuario)
+    sessao.flush()
+    return documentos
+
+
 def _normalizar_email(email: str) -> str:
     return email.strip().lower()
 

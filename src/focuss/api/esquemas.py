@@ -1,6 +1,6 @@
 """Formatos de entrada e saída da API (validados pelo Pydantic)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -119,6 +119,7 @@ class RespostaSaida(BaseModel):
     subiu_de_nivel: bool
     sequencia: int
     sugerir_pausa: bool
+    novas_conquistas: list["ConquistaSaida"] = []
 
 
 class ResumoSaida(BaseModel):
@@ -139,3 +140,54 @@ class DadosGeracao(BaseModel):
 class GeracaoSaida(BaseModel):
     rascunhos: list[CartaoSaida]
     descartados: int  # cartões do LLM recusados (fora do material, repetidos ou inválidos)
+
+
+class DadosPreferencias(BaseModel):
+    modo_foco: bool
+
+
+class DadosExclusao(BaseModel):
+    senha: str
+
+
+class ResumoExclusao(BaseModel):
+    """O que some junto com a conta; a tela mostra isto antes de pedir a senha."""
+
+    documentos: int
+    cartoes: int
+    revisoes: int
+    xp_total: int
+    conquistas: int
+
+
+class ConquistaSaida(BaseModel):
+    codigo: str
+    titulo: str
+    descricao: str
+    obtida: bool
+    obtida_em: datetime | None = None
+
+
+class MissaoSaida(BaseModel):
+    codigo: str
+    titulo: str
+    meta: int
+    progresso: int
+    concluida: bool
+
+
+class ProgressoSaida(BaseModel):
+    nivel: int
+    xp_total: int
+    xp_no_nivel: int
+    xp_para_proximo_nivel: int
+    sequencia: int
+    descanso_disponivel: bool
+    documentos: int
+    cartoes_aprovados: int
+    cartoes_dominados: int
+    revisoes: int
+    conquistas: list[ConquistaSaida]
+
+
+RespostaSaida.model_rebuild()  # resolve a referência a ConquistaSaida, definida depois

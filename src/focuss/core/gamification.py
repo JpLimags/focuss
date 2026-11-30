@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from focuss.core.sm2 import Botao
 
@@ -32,6 +32,33 @@ def nivel_do_xp(xp_total: int) -> int:
         restante -= xp_para_sair_do_nivel(nivel)
         nivel += 1
     return nivel
+
+
+def progresso_no_nivel(xp_total: int) -> tuple[int, int, int]:
+    """(nível, XP já feito dentro do nível, XP necessário para sair dele)."""
+    nivel, restante = 1, xp_total
+    while restante >= xp_para_sair_do_nivel(nivel):
+        restante -= xp_para_sair_do_nivel(nivel)
+        nivel += 1
+    return nivel, restante, xp_para_sair_do_nivel(nivel)
+
+
+def descanso_disponivel(dia: date, descanso_usado_em: date | None) -> bool:
+    """Um descanso livre por semana (segunda a domingo), contado na semana do dia pulado."""
+    if descanso_usado_em is None:
+        return True
+    return descanso_usado_em.isocalendar()[:2] != dia.isocalendar()[:2]
+
+
+def avancar_sequencia(
+    sequencia: int, ultimo_dia: date | None, hoje: date, descanso_usado_em: date | None
+) -> tuple[int, date | None]:
+    """Nova sequência e a data do último descanso livre usado (atualizada se usar um agora)."""
+    if ultimo_dia is not None and (hoje - ultimo_dia).days == 2:
+        pulado = hoje - timedelta(days=1)
+        if descanso_disponivel(pulado, descanso_usado_em):
+            return atualizar_sequencia(sequencia, ultimo_dia, hoje, descanso_livre=True), pulado
+    return atualizar_sequencia(sequencia, ultimo_dia, hoje), descanso_usado_em
 
 
 def atualizar_sequencia(

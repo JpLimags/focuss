@@ -43,6 +43,8 @@ origem, o cartão é descartado. Todo cartão gerado nasce rascunho e precisa se
 | Rascunhos | `GET /api/cartoes?status=rascunho`, `POST /api/trechos/{id}/cartoes`, `PATCH /api/cartoes/{id}`, `POST /api/cartoes/{id}/aprovar`, `DELETE /api/cartoes/{id}` |
 | Hoje | `GET /api/hoje` |
 | Sessão | `POST /api/sessao/iniciar`, `POST /api/cartoes/{id}/responder`, `POST /api/sessao/pausar`, `POST /api/sessao/encerrar` |
+| Conta | `PATCH /api/eu` (modo foco), `GET /api/eu/exclusao`, `POST /api/eu/excluir` (pede a senha) |
+| Progresso | `GET /api/progresso` (nível, sequência, dominados, conquistas), `GET /api/missoes` |
 
 ## Convenções (clean code)
 Funções pequenas com um propósito, nomes claros, regra de negócio fora da camada web, teste para cada regra.
