@@ -2,7 +2,7 @@
 name = "focuss"
 version = "0.1.0"
 description = "Plataforma de estudo com repetição espaçada (SM-2) para pessoas com TDAH"
-requires-python = ">=3.10"
+requires-python = ">=3.12"  # numpy 2.5 exige 3.12+
 dependencies = [
     "sqlalchemy>=2.0",
     "pypdf>=4.0",
