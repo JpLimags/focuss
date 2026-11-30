@@ -6,7 +6,7 @@ Rodar: uvicorn focuss.api.app:criar_app --factory --reload
 import os
 import secrets
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -30,7 +30,7 @@ def motor_busca_padrao() -> MotorBusca:
 
 
 def _agora_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def criar_app(

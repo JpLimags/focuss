@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,7 +10,7 @@ CONTA = {"nome": "Ana", "email": "ana@ex.com", "senha": "senha-forte"}
 
 class Relogio:
     def __init__(self):
-        self.momento = datetime(2026, 11, 9, 15, 0, tzinfo=timezone.utc)
+        self.momento = datetime(2026, 11, 9, 15, 0, tzinfo=UTC)
 
     def __call__(self):
         return self.momento

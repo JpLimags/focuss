@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -126,7 +126,7 @@ def missoes_de_hoje(sessao: Session, usuario: Usuario, hoje: date) -> list[Missa
 
 def andamento_do_dia(sessao: Session, usuario: Usuario, hoje: date) -> AndamentoDia:
     # Busca uma janela folgada em UTC e filtra pela data local, a mesma usada na agenda.
-    desde = datetime.combine(hoje - timedelta(days=1), datetime.min.time(), timezone.utc)
+    desde = datetime.combine(hoje - timedelta(days=1), datetime.min.time(), UTC)
     respostas = [
         r
         for r in sessao.scalars(_revisoes(usuario).where(RespostaCartao.respondido_em >= desde))
@@ -147,7 +147,7 @@ def atividade(
 ) -> list[tuple[date, int]]:
     """XP ganho em cada um dos últimos `dias` dias (o último é hoje), do mais antigo ao atual."""
     inicio = hoje - timedelta(days=dias - 1)
-    desde = datetime.combine(inicio - timedelta(days=1), datetime.min.time(), timezone.utc)
+    desde = datetime.combine(inicio - timedelta(days=1), datetime.min.time(), UTC)
     por_dia = {inicio + timedelta(days=i): 0 for i in range(dias)}
     for r in sessao.scalars(_revisoes(usuario).where(RespostaCartao.respondido_em >= desde)):
         dia = _data_local(r.respondido_em)
@@ -182,5 +182,5 @@ def _revisoes(usuario: Usuario):
 
 def _data_local(momento: datetime) -> date:
     if momento.tzinfo is None:  # o SQLite devolve sem fuso; gravamos sempre em UTC
-        momento = momento.replace(tzinfo=timezone.utc)
+        momento = momento.replace(tzinfo=UTC)
     return momento.astimezone().date()

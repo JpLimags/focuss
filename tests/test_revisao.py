@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -9,7 +9,7 @@ from focuss.servicos.contas import cadastrar
 from focuss.servicos.documentos import enviar_documento
 
 HOJE = date(2026, 11, 9)
-INICIO = datetime(2026, 11, 9, 14, 0, tzinfo=timezone.utc)
+INICIO = datetime(2026, 11, 9, 14, 0, tzinfo=UTC)
 
 
 @pytest.fixture

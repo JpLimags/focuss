@@ -7,7 +7,7 @@ só conta para agenda, XP e sequência se o cartão estava vencido (anti-farm, R
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -75,7 +75,7 @@ def responder(
     inicio_sessao: datetime | None = None,
     agora: datetime | None = None,
 ) -> ResultadoResposta:
-    agora = agora or datetime.now(timezone.utc)
+    agora = agora or datetime.now(UTC)
     cartao = cartao_do_usuario(sessao, usuario, cartao_id)
     if not cartao.aprovado or cartao.agendamento is None:
         raise ErroCartao("Aprove o cartão antes de revisar.")
