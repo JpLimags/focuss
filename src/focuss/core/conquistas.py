@@ -13,6 +13,7 @@ class Estatisticas:
     revisoes: int  # só revisões que contaram (cartão vencido)
     sequencia: int
     nivel: int
+    etapas_concluidas: int = 0  # etapas da trilha de conhecimento
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,12 @@ CONQUISTAS = (
     Conquista("nivel_5", "Nível 5", "Chegue ao nível 5.", "nivel", 5),
     Conquista(
         "dominados_10", "Memória firme", "Domine 10 cartões.", "cartoes_dominados", 10
+    ),
+    Conquista(
+        "primeira_etapa", "Pé na trilha", "Conclua uma etapa da trilha.", "etapas_concluidas", 1
+    ),
+    Conquista(
+        "etapas_5", "Desbravador", "Conclua 5 etapas da trilha.", "etapas_concluidas", 5
     ),
 )
 POR_CODIGO = {c.codigo: c for c in CONQUISTAS}

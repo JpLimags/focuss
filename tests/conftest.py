@@ -7,7 +7,13 @@ from focuss.dados.banco import criar_engine, criar_tabelas, fabrica_de_sessoes
 def _ignorar_env_local(monkeypatch):
     """Os testes não podem depender do .env da máquina (ex.: LLM local configurado)."""
     monkeypatch.setattr("focuss.api.app.load_dotenv", lambda *a, **k: False)
-    for nome in ("FOCUSS_LLM_URL", "FOCUSS_LLM_MODELO", "FOCUSS_LLM_CHAVE"):
+    for nome in (
+        "FOCUSS_LLM_URL",
+        "FOCUSS_LLM_MODELO",
+        "FOCUSS_LLM_CHAVE",
+        "FOCUSS_SMTP_HOST",
+        "FOCUSS_URL_BASE",
+    ):
         monkeypatch.delenv(nome, raising=False)
 
 

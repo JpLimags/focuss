@@ -21,6 +21,15 @@ class DadosLogin(BaseModel):
     senha: str
 
 
+class DadosEsqueci(BaseModel):
+    email: str = Field(max_length=254)
+
+
+class DadosRedefinir(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    senha: str
+
+
 class UsuarioSaida(BaseModel):
     id: int
     nome: str
@@ -194,6 +203,96 @@ class ProgressoSaida(BaseModel):
     revisoes: int
     conquistas: list[ConquistaSaida]
     atividade: list[DiaAtividade]  # últimos 28 dias, do mais antigo para hoje
+
+
+# ---------- trilha de conhecimento ----------
+
+TipoItemNome = Literal["multipla", "vf", "lacuna"]
+
+
+class EtapaSaida(BaseModel):
+    id: int
+    ordem: int
+    titulo: str
+    liberada: bool
+    concluida: bool
+    itens_aprovados: int
+    rascunhos: int
+    melhor_acertos: int | None
+    melhor_total: int | None
+
+
+class TrilhaSaida(BaseModel):
+    documento_id: int
+    nome_arquivo: str
+    etapas: list[EtapaSaida]  # vazia: trilha ainda não montada
+
+
+class ItemSaida(BaseModel):
+    """Item completo, com gabarito: usado na tela de aprovar rascunhos."""
+
+    id: int
+    etapa_id: int
+    tipo: TipoItemNome
+    enunciado: str
+    alternativas: list[str] | None
+    gabarito: str
+    gabarito_texto: str
+    aprovado: bool
+    trecho: TrechoSaida
+
+
+class ItemJogo(BaseModel):
+    """Item enquanto o aluno responde: sem gabarito."""
+
+    id: int
+    tipo: TipoItemNome
+    enunciado: str
+    alternativas: list[str] | None
+
+
+class InicioEtapaSaida(BaseModel):
+    tentativa_id: int
+    etapa_id: int
+    titulo: str
+    acertos_para_passar: int
+    itens: list[ItemJogo]
+
+
+class DadosGeracaoItens(BaseModel):
+    quantidade: int = Field(default=6, ge=1, le=10)
+
+
+class GeracaoItensSaida(BaseModel):
+    rascunhos: list[ItemSaida]
+    descartados: int
+
+
+class DadosRespostaItem(BaseModel):
+    item_id: int
+    resposta: str = Field(max_length=200)
+
+
+class CorrecaoSaida(BaseModel):
+    correta: bool
+    gabarito: str
+    gabarito_texto: str
+    trecho: TrechoSaida
+
+
+class ResultadoEtapaSaida(BaseModel):
+    acertos: int
+    total: int
+    passou: bool
+    acertos_para_passar: int
+    xp_ganho: int
+    primeira_conclusao: bool
+    xp_total: int
+    nivel: int
+    subiu_de_nivel: bool
+    sequencia: int
+    proxima_etapa_id: int | None
+    novas_conquistas: list[ConquistaSaida] = []
 
 
 RespostaSaida.model_rebuild()  # resolve a referência a ConquistaSaida, definida depois

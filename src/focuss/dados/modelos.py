@@ -1,5 +1,6 @@
 """Classes do UML: Usuario, Documento, Trecho, Flashcard, Agendamento, RespostaCartao,
-PerfilJogador.
+PerfilJogador, TokenRedefinicao e a trilha (EtapaTrilha, ItemTrilha, TentativaEtapa,
+RespostaItem).
 
 As regras (SM-2, XP, nível) ficam em focuss.core; aqui só há persistência e a ponte
 entre o registro do banco e os objetos de domínio.
@@ -10,12 +11,13 @@ from __future__ import annotations
 import enum
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Enum, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Enum, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from focuss.core import sm2
 from focuss.core.gamification import nivel_do_xp
 from focuss.core.sm2 import Botao
+from focuss.core.trilha import TipoItem
 from focuss.dados.banco import Base
 
 
@@ -47,6 +49,9 @@ class Usuario(Base):
     conquistas: Mapped[list[ConquistaObtida]] = relationship(
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
     )
+    tokens_redefinicao: Mapped[list[TokenRedefinicao]] = relationship(
+        back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class Documento(Base):
@@ -70,6 +75,12 @@ class Documento(Base):
     )
     flashcards: Mapped[list[Flashcard]] = relationship(
         back_populates="documento", cascade="all, delete-orphan", passive_deletes=True
+    )
+    etapas: Mapped[list[EtapaTrilha]] = relationship(
+        back_populates="documento",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="EtapaTrilha.ordem",
     )
 
 
@@ -202,3 +213,118 @@ class ConquistaObtida(Base):
     concedida_em: Mapped[datetime] = mapped_column(default=_agora)
 
     usuario: Mapped[Usuario] = relationship(back_populates="conquistas")
+
+
+class TokenRedefinicao(Base):
+    """Pedido de "esqueci minha senha". Guardamos só o hash do token enviado por e-mail."""
+
+    __tablename__ = "tokens_redefinicao"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    criado_em: Mapped[datetime] = mapped_column(default=_agora)
+    expira_em: Mapped[datetime]
+    usado_em: Mapped[datetime | None]
+
+    usuario: Mapped[Usuario] = relationship(back_populates="tokens_redefinicao")
+
+
+class EtapaTrilha(Base):
+    """Etapa da trilha de conhecimento: um pedaço do material, na ordem do PDF.
+
+    Cobre os trechos com `ordem_inicio <= Trecho.ordem < ordem_fim`.
+    """
+
+    __tablename__ = "etapas_trilha"
+    __table_args__ = (UniqueConstraint("documento_id", "ordem"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    documento_id: Mapped[int] = mapped_column(ForeignKey("documentos.id", ondelete="CASCADE"))
+    ordem: Mapped[int]  # 0 = primeira etapa
+    titulo: Mapped[str] = mapped_column(String(120))
+    ordem_inicio: Mapped[int]
+    ordem_fim: Mapped[int]
+
+    documento: Mapped[Documento] = relationship(back_populates="etapas")
+    itens: Mapped[list[ItemTrilha]] = relationship(
+        back_populates="etapa",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ItemTrilha.id",
+    )
+    tentativas: Mapped[list[TentativaEtapa]] = relationship(
+        back_populates="etapa", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    @property
+    def concluida(self) -> bool:
+        return any(t.aprovada for t in self.tentativas)
+
+    @property
+    def itens_aprovados(self) -> list[ItemTrilha]:
+        return [i for i in self.itens if i.aprovado]
+
+
+class ItemTrilha(Base):
+    """Item que o aluno responde e o sistema corrige. Nasce rascunho, como os cartões."""
+
+    __tablename__ = "itens_trilha"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    etapa_id: Mapped[int] = mapped_column(ForeignKey("etapas_trilha.id", ondelete="CASCADE"))
+    trecho_id: Mapped[int] = mapped_column(ForeignKey("trechos.id", ondelete="CASCADE"))
+    tipo: Mapped[TipoItem] = mapped_column(Enum(TipoItem))
+    enunciado: Mapped[str] = mapped_column(Text)
+    alternativas: Mapped[list[str] | None] = mapped_column(JSON)  # só na múltipla escolha
+    gabarito: Mapped[str] = mapped_column(String(200))
+    aprovado: Mapped[bool] = mapped_column(default=False)
+    criado_em: Mapped[datetime] = mapped_column(default=_agora)
+
+    etapa: Mapped[EtapaTrilha] = relationship(back_populates="itens")
+    trecho: Mapped[Trecho] = relationship()
+
+    @property
+    def gabarito_texto(self) -> str:
+        """A resposta certa como o aluno lê (não o índice nem a letra)."""
+        if self.tipo is TipoItem.MULTIPLA and self.alternativas:
+            return self.alternativas[int(self.gabarito)]
+        if self.tipo is TipoItem.VERDADEIRO_FALSO:
+            return "Verdadeiro" if self.gabarito == "V" else "Falso"
+        return self.gabarito
+
+
+class TentativaEtapa(Base):
+    """Uma vez que o aluno fez a etapa. A etapa está concluída se alguma foi aprovada."""
+
+    __tablename__ = "tentativas_etapa"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    etapa_id: Mapped[int] = mapped_column(ForeignKey("etapas_trilha.id", ondelete="CASCADE"))
+    total: Mapped[int]
+    acertos: Mapped[int] = mapped_column(default=0)
+    aprovada: Mapped[bool] = mapped_column(default=False)
+    xp_ganho: Mapped[int] = mapped_column(default=0)
+    iniciada_em: Mapped[datetime] = mapped_column(default=_agora)
+    finalizada_em: Mapped[datetime | None]
+
+    etapa: Mapped[EtapaTrilha] = relationship(back_populates="tentativas")
+    respostas: Mapped[list[RespostaItem]] = relationship(
+        back_populates="tentativa", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class RespostaItem(Base):
+    __tablename__ = "respostas_item"
+    __table_args__ = (UniqueConstraint("tentativa_id", "item_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tentativa_id: Mapped[int] = mapped_column(
+        ForeignKey("tentativas_etapa.id", ondelete="CASCADE")
+    )
+    item_id: Mapped[int] = mapped_column(ForeignKey("itens_trilha.id", ondelete="CASCADE"))
+    resposta: Mapped[str] = mapped_column(String(200))
+    correta: Mapped[bool]
+    respondido_em: Mapped[datetime] = mapped_column(default=_agora)
+
+    tentativa: Mapped[TentativaEtapa] = relationship(back_populates="respostas")

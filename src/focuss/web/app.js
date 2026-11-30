@@ -1,5 +1,6 @@
 /* Focuss: front-end em JS puro. Cada tela chama a API (/api/...) e desenha o HTML.
-   Rotas por hash: #/entrar, #/hoje, #/materiais, #/rascunhos/<doc>, #/sessao, #/resumo,
+   Rotas por hash: #/entrar, #/redefinir/<token>, #/hoje, #/trilha, #/itens/<etapa>,
+   #/etapa, #/resultado, #/materiais, #/rascunhos/<doc>, #/sessao, #/resumo,
    #/progresso, #/ajustes. Todo texto que vem da API passa por esc(). */
 "use strict";
 
@@ -13,6 +14,11 @@ function esc(valor) {
   })[c]);
 }
 
+/* Cada troca de tela ganha um número. Uma leitura (GET) que volta depois de o aluno já ter
+   mudado de tela é descartada: sem isso, a tela antiga terminava de carregar e cobria a nova. */
+const navegacao = { vez: 0 };
+const OBSOLETA = "tela-obsoleta";
+
 async function api(caminho, opcoes = {}) {
   const init = { method: opcoes.metodo || "GET", headers: {}, credentials: "same-origin" };
   if (opcoes.corpo instanceof FormData) init.body = opcoes.corpo;
@@ -20,7 +26,11 @@ async function api(caminho, opcoes = {}) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opcoes.corpo);
   }
+  const vez = navegacao.vez;
   const r = await fetch("/api" + caminho, init);
+  if (init.method === "GET" && vez !== navegacao.vez && !opcoes.semRedirecionar) {
+    throw Object.assign(new Error(""), { status: OBSOLETA });
+  }
   if (r.status === 401 && !opcoes.semRedirecionar) {
     estado.eu = null;
     location.hash = "#/entrar";
@@ -49,7 +59,8 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /* ---------- moldura: menu, fichas, modo foco ---------- */
 const ITENS_MENU = [
-  ["hoje", "Hoje"], ["materiais", "Materiais"], ["progresso", "Progresso"], ["ajustes", "Ajustes"],
+  ["hoje", "Hoje"], ["trilha", "Trilha"], ["materiais", "Materiais"], ["progresso", "Progresso"],
+  ["ajustes", "Ajustes"],
 ];
 
 function desenharMoldura(rotaAtual) {
@@ -59,7 +70,10 @@ function desenharMoldura(rotaAtual) {
     document.getElementById(id).hidden = !logado;
   });
   if (!logado) return;
-  const grupo = { rascunhos: "materiais", sessao: "hoje", resumo: "hoje" }[rotaAtual] || rotaAtual;
+  const grupo = {
+    rascunhos: "materiais", sessao: "hoje", resumo: "hoje",
+    itens: "trilha", etapa: "trilha", resultado: "trilha",
+  }[rotaAtual] || rotaAtual;
   const links = ITENS_MENU.map(([id, nome]) =>
     `<a href="#/${id}" class="${id === grupo ? "ativo" : ""}">${nome}</a>`).join("");
   document.getElementById("menu").innerHTML = links;
@@ -98,10 +112,13 @@ async function atualizarEu() {
 }
 
 /* ---------- roteador ---------- */
+const ROTAS_PUBLICAS = ["entrar", "redefinir"];
 async function rotear() {
+  const vez = ++navegacao.vez;
   const [rota, parametro] = (location.hash.replace(/^#\//, "") || "hoje").split("/");
-  if (!estado.eu && rota !== "entrar") {
+  if (!estado.eu && !ROTAS_PUBLICAS.includes(rota)) {
     await atualizarEu();
+    if (vez !== navegacao.vez) return;
     if (!estado.eu) { location.hash = "#/entrar"; return; }
   }
   desenharMoldura(rota);
@@ -109,6 +126,7 @@ async function rotear() {
   try {
     await tela_(parametro);
   } catch (e) {
+    if (e.status === OBSOLETA) return;
     if (e.status !== 401) tela.innerHTML = `<div class="cartao vazio"><p class="erro-texto">${esc(e.message)}</p></div>`;
   }
   tela.focus({ preventScroll: true });
@@ -121,8 +139,32 @@ const telas = {};
 telas.entrar = function () {
   estado.eu = null;
   desenharMoldura("entrar");
-  let modo = "entrar";
-  const desenhar = (erro = "") => {
+  let modo = "entrar";  // "entrar", "cadastro" ou "esqueci"
+  const desenhar = (erro = "", ok = "") => {
+    if (modo === "esqueci") {
+      tela.innerHTML = `
+        <div class="entrar"><form class="cartao" id="form-esqueci">
+          <div class="marca">Focu<span>ss</span></div>
+          <h2 style="margin-top:18px">Esqueci minha senha</h2>
+          <p class="nota">Informe o e-mail da sua conta. Enviaremos um link para você criar uma senha nova.</p>
+          <label class="campo"><span>E-mail</span><input id="email" type="email" autocomplete="email" required></label>
+          <p class="erro-texto">${esc(erro)}</p>
+          ${ok ? `<p class="faixa">${esc(ok)}</p>` : ""}
+          <button class="botao roxo cheio">Enviar link</button>
+          <p style="text-align:center;margin:16px 0 0"><button type="button" class="link" id="voltar-entrar">Voltar para o login</button></p>
+        </form></div>`;
+      document.getElementById("voltar-entrar").addEventListener("click", () => { modo = "entrar"; desenhar(); });
+      tela.querySelector("form").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const botao = ev.target.querySelector(".botao");
+        botao.disabled = true;
+        try {
+          const r = await api("/senha/esqueci", { metodo: "POST", corpo: { email: val("email") }, semRedirecionar: true });
+          desenhar("", r.mensagem);
+        } catch (e) { desenhar(e.message); }
+      });
+      return;
+    }
     tela.innerHTML = `
       <div class="entrar"><form class="cartao" id="form-entrar">
         <div class="marca">Focu<span>ss</span></div>
@@ -137,11 +179,14 @@ telas.entrar = function () {
           autocomplete="${modo === "cadastro" ? "new-password" : "current-password"}" required></label>
         ${modo === "cadastro" ? `<p class="nota">Pelo menos 8 caracteres.</p>` : ""}
         <p class="erro-texto" id="erro-entrar">${esc(erro)}</p>
+        ${ok ? `<p class="faixa">${esc(ok)}</p>` : ""}
         <button class="botao roxo cheio">${modo === "entrar" ? "Entrar" : "Criar conta"}</button>
+        ${modo === "entrar" ? `<p style="text-align:center;margin:16px 0 0"><button type="button" class="link" id="esqueci">Esqueci minha senha</button></p>` : ""}
       </form></div>`;
     tela.querySelectorAll("[data-modo]").forEach((b) => b.addEventListener("click", () => {
       modo = b.dataset.modo; desenhar();
     }));
+    document.getElementById("esqueci")?.addEventListener("click", () => { modo = "esqueci"; desenhar(); });
     tela.querySelector("form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const corpo = { email: val("email"), senha: val("senha") };
@@ -153,14 +198,44 @@ telas.entrar = function () {
       } catch (e) { desenhar(e.message); }
     });
   };
+  desenhar("", estado.avisoEntrar || "");
+  estado.avisoEntrar = null;
+};
+
+telas.redefinir = function (token) {
+  estado.eu = null;
+  desenharMoldura("redefinir");
+  const desenhar = (erro = "") => {
+    tela.innerHTML = `
+      <div class="entrar"><form class="cartao" id="form-redefinir">
+        <div class="marca">Focu<span>ss</span></div>
+        <h2 style="margin-top:18px">Criar senha nova</h2>
+        <label class="campo"><span>Senha nova</span><input id="senha" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label class="campo"><span>Repita a senha</span><input id="senha2" type="password" minlength="8" autocomplete="new-password" required></label>
+        <p class="nota">Pelo menos 8 caracteres.</p>
+        <p class="erro-texto">${esc(erro)}</p>
+        <button class="botao roxo cheio">Salvar senha</button>
+        <p style="text-align:center;margin:16px 0 0"><a class="link" href="#/entrar">Voltar para o login</a></p>
+      </form></div>`;
+    tela.querySelector("form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (val("senha") !== val("senha2")) { desenhar("As duas senhas não são iguais."); return; }
+      try {
+        await api("/senha/redefinir", { metodo: "POST", corpo: { token: token || "", senha: val("senha") }, semRedirecionar: true });
+        estado.avisoEntrar = "Senha alterada. Entre com a senha nova.";
+        location.hash = "#/entrar";
+      } catch (e) { desenhar(e.message); }
+    });
+  };
   desenhar();
 };
 const val = (id) => document.getElementById(id).value;
 
 telas.hoje = async function () {
-  const [hoje, prog, missoes] = await Promise.all([
-    api("/hoje"), api("/progresso"), api("/missoes"),
+  const [hoje, prog, missoes, trilhas] = await Promise.all([
+    api("/hoje"), api("/progresso"), api("/missoes"), api("/trilha"),
   ]);
+  const proxima = proximaEtapa(trilhas);
   const n = Math.min(hoje.pendentes, 30);
   const minutos = Math.max(1, Math.round(n * 1.2));
   const ultimos7 = prog.atividade.slice(-7);
@@ -185,6 +260,17 @@ telas.hoje = async function () {
             <div class="acao-linha">
               <a class="botao amarelo" href="#/materiais">${hoje.rascunhos > 0 ? "Revisar rascunhos" : "Ir para Materiais"}</a>
             </div>`}
+        </section>
+        <section class="cartao">
+          <div class="cabeca"><h2>Trilha de conhecimento</h2>
+            ${proxima ? `<span class="nota">${esc(proxima.trilha.nome_arquivo)}</span>` : ""}</div>
+          ${proxima
+            ? `<p style="margin:0 0 14px">Próxima: <b>${esc(proxima.etapa.titulo)}</b></p>
+               <a class="botao suave pequeno" href="#/trilha">Continuar a trilha</a>`
+            : `<p class="nota">${trilhas.some((t) => t.etapas.length)
+                ? "Todas as etapas liberadas foram concluídas."
+                : "Responda exercícios de verdade sobre o seu material, etapa por etapa."}</p>
+               <a class="botao suave pequeno" href="#/trilha">Abrir a trilha</a>`}
         </section>
         <section class="cartao">
           <div class="cabeca"><h2>Nível ${prog.nivel}</h2>
@@ -387,6 +473,7 @@ function desenharDoc(d, rascunhos) {
     <div class="acoes" id="acoes-${d.id}">
       <button class="botao suave pequeno" data-gerar="${d.id}">Gerar cartões</button>
       ${rascunhos ? `<a class="botao verde pequeno" href="#/rascunhos/${d.id}">Revisar ${plural(rascunhos, "rascunho", "rascunhos")}</a>` : ""}
+      <a class="botao claro pequeno" href="#/trilha">Trilha</a>
     </div>
   </section>`;
 }
@@ -512,6 +599,306 @@ telas.rascunhos = async function (docId) {
   desenhar();
 };
 
+/* ---------- trilha de conhecimento ---------- */
+const NOME_TIPO = { multipla: "Múltipla escolha", vf: "Verdadeiro ou falso", lacuna: "Complete a lacuna" };
+const MINIMO_ITENS = 3;
+
+function proximaEtapa(trilhas) {
+  for (const t of trilhas) {
+    const e = t.etapas.find((x) => x.liberada && !x.concluida);
+    if (e) return { trilha: t, etapa: e };
+  }
+  return null;
+}
+
+telas.trilha = async function () {
+  const trilhas = await api("/trilha");
+  tela.innerHTML = `
+    <h1>Trilha de conhecimento</h1>
+    <p class="nota">Cada material vira uma trilha de etapas, na ordem do conteúdo. Responda os itens de cada etapa:
+      acertando 70%, a próxima abre. Cada etapa dá XP na primeira vez que você conclui.</p>
+    <div class="lista" style="margin-top:18px">
+      ${trilhas.length ? trilhas.map(desenharTrilha).join("") : `
+        <div class="cartao vazio"><h2>Nenhum material ainda</h2>
+          <p>Envie um PDF em Materiais para montar sua primeira trilha.</p>
+          <a class="botao roxo" href="#/materiais">Ir para Materiais</a></div>`}
+    </div>`;
+  tela.querySelectorAll("[data-montar]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await api(`/documentos/${b.dataset.montar}/trilha`, { metodo: "POST" }); await telas.trilha(); }
+    catch (e) { aviso(e.message); b.disabled = false; }
+  }));
+  tela.querySelectorAll("[data-gerar-itens]").forEach((b) =>
+    b.addEventListener("click", () => gerarItens(b.dataset.gerarItens, b.closest(".etapa-acoes"))));
+  tela.querySelectorAll("[data-comecar]").forEach((b) =>
+    b.addEventListener("click", () => comecarEtapa(b.dataset.comecar)));
+};
+
+function desenharTrilha(t) {
+  if (!t.etapas.length) {
+    return `<section class="cartao doc">
+      <div class="cabeca"><h2>${esc(t.nome_arquivo)}</h2><span class="selo aberta">Sem trilha</span></div>
+      <p class="nota">Divida este material em etapas para estudar em sequência.</p>
+      <div class="acoes"><button class="botao roxo pequeno" data-montar="${t.documento_id}">Montar trilha</button></div>
+    </section>`;
+  }
+  const feitas = t.etapas.filter((e) => e.concluida).length;
+  return `<section class="cartao doc">
+    <div class="cabeca"><h2>${esc(t.nome_arquivo)}</h2>
+      <span class="selo ${feitas === t.etapas.length ? "ok" : "roxo"}">${feitas} de ${t.etapas.length} etapas</span></div>
+    <div class="barra verde" style="margin-bottom:18px"><i style="width:${(100 * feitas / t.etapas.length).toFixed(0)}%"></i></div>
+    <ol class="trilha">${t.etapas.map(desenharEtapa).join("")}</ol>
+  </section>`;
+}
+
+function desenharEtapa(e) {
+  const estadoEtapa = e.concluida ? "feita" : e.liberada ? "aberta" : "fechada";
+  const marca = e.concluida ? "✓" : e.liberada ? e.ordem + 1 : "🔒";
+  const melhor = e.melhor_total ? `Melhor resultado: ${e.melhor_acertos} de ${e.melhor_total}` : "";
+  const pronta = e.itens_aprovados >= MINIMO_ITENS;
+  let info, acoes = "";
+  if (!e.liberada) info = "Conclua a etapa anterior para liberar.";
+  else if (pronta) info = `${plural(e.itens_aprovados, "item", "itens")}${melhor ? ` · ${melhor}` : ""}`;
+  else if (e.rascunhos) info = `${plural(e.rascunhos, "item gerado", "itens gerados")} esperando sua aprovação.`;
+  else info = "Gere os itens desta etapa para começar.";
+  if (e.liberada && pronta) {
+    acoes += `<button class="botao ${e.concluida ? "claro" : "amarelo"} pequeno" data-comecar="${e.id}">${e.concluida ? "Refazer" : "Começar"}</button>`;
+  }
+  if (e.rascunhos) acoes += `<a class="botao verde pequeno" href="#/itens/${e.id}">Revisar ${plural(e.rascunhos, "item", "itens")}</a>`;
+  if (!e.rascunhos && (e.liberada || pronta)) {
+    acoes += `<button class="botao suave pequeno" data-gerar-itens="${e.id}">${pronta ? "Gerar mais itens" : "Gerar itens"}</button>`;
+  }
+  return `<li class="etapa ${estadoEtapa}">
+    <span class="etapa-marca" aria-hidden="true">${marca}</span>
+    <div class="etapa-corpo">
+      <strong>${esc(e.titulo)}</strong>
+      <span class="nota">${esc(info)}</span>
+      ${acoes ? `<div class="acoes etapa-acoes">${acoes}</div>` : ""}
+    </div>
+  </li>`;
+}
+
+async function gerarItens(etapaId, caixa) {
+  caixa.innerHTML = `<div style="width:100%"><p class="nota" style="margin:0 0 8px">Criando itens a partir do seu material. Com o modelo local, pode levar até 2 minutos.</p>
+    <div class="barra andando"><i></i></div></div>`;
+  try {
+    const r = await api(`/etapas/${etapaId}/gerar`, { metodo: "POST", corpo: { quantidade: 6 } });
+    const desc = r.descartados ? ` ${plural(r.descartados, "foi descartado", "foram descartados")} por não seguir o material.` : "";
+    aviso(`${plural(r.rascunhos.length, "item criado", "itens criados")}.${desc}`);
+    if (r.rascunhos.length) location.hash = `#/itens/${etapaId}`;
+    else await telas.trilha();
+  } catch (e) {
+    caixa.innerHTML = `<p class="erro-texto" style="margin:0">${esc(e.message)}</p>
+      <button class="botao claro pequeno" id="voltar-trilha">Voltar</button>`;
+    document.getElementById("voltar-trilha").addEventListener("click", () => telas.trilha());
+  }
+}
+
+function enunciadoHtml(item) {
+  // A lacuna aparece como um espaço destacado no meio da frase.
+  return esc(item.enunciado).replace("___", '<span class="lacuna" aria-label="lacuna">&nbsp;</span>');
+}
+
+telas.itens = async function (etapaId) {
+  const itens = await api(`/etapas/${etapaId}/itens`);
+  const rascunhos = itens.filter((i) => !i.aprovado);
+  const aprovados = itens.length - rascunhos.length;
+  tela.innerHTML = `
+    <div class="cabeca"><h1 style="margin:0">Revisar itens</h1>
+      <a class="link" href="#/trilha">Voltar para a trilha</a></div>
+    <p class="nota">Confira se cada item está certo. Só os aprovados entram na etapa. ${plural(aprovados, "item já aprovado", "itens já aprovados")}.</p>
+    ${rascunhos.length ? `<div class="acoes" style="margin:0 0 18px">
+        <button class="botao verde" id="aprovar-todos">Aprovar todos (${rascunhos.length})</button></div>` : ""}
+    <div class="lista">
+      ${rascunhos.length ? rascunhos.map(desenharItemRevisao).join("") : `
+        <div class="cartao vazio"><h2>Nenhum item para revisar</h2>
+          <p>${aprovados >= MINIMO_ITENS ? "Tudo pronto para fazer a etapa." : `Aprove pelo menos ${MINIMO_ITENS} itens para fazer a etapa.`}</p>
+          <div class="acoes" style="justify-content:center">
+            ${aprovados >= MINIMO_ITENS ? `<button class="botao amarelo" id="comecar-etapa">Começar etapa</button>` : ""}
+            <a class="botao claro" href="#/trilha">Voltar para a trilha</a></div></div>`}
+    </div>`;
+  document.getElementById("aprovar-todos")?.addEventListener("click", async () => {
+    try { await api(`/etapas/${etapaId}/aprovar-todos`, { metodo: "POST" }); await telas.itens(etapaId); }
+    catch (e) { aviso(e.message); }
+  });
+  document.getElementById("comecar-etapa")?.addEventListener("click", () => comecarEtapa(etapaId));
+  tela.querySelectorAll("[data-aprovar-item]").forEach((b) => b.addEventListener("click", async () => {
+    try { await api(`/itens/${b.dataset.aprovarItem}/aprovar`, { metodo: "POST" }); await telas.itens(etapaId); }
+    catch (e) { aviso(e.message); }
+  }));
+  tela.querySelectorAll("[data-excluir-item]").forEach((b) => b.addEventListener("click", async () => {
+    try { await api(`/itens/${b.dataset.excluirItem}`, { metodo: "DELETE" }); await telas.itens(etapaId); }
+    catch (e) { aviso(e.message); }
+  }));
+};
+
+function desenharItemRevisao(i) {
+  let resposta;
+  if (i.tipo === "multipla") {
+    resposta = `<ol class="alternativas-lista">${i.alternativas.map((a, k) =>
+      `<li class="${String(k) === i.gabarito ? "certa" : ""}">${esc(a)}${String(k) === i.gabarito ? " <b>(correta)</b>" : ""}</li>`).join("")}</ol>`;
+  } else {
+    resposta = `<p style="margin:10px 0 0"><span class="rotulo roxo">Resposta</span> <b>${esc(i.gabarito_texto)}</b></p>`;
+  }
+  return `<article class="cartao item-revisao">
+    <span class="selo roxo">${NOME_TIPO[i.tipo]}</span>
+    <div class="texto-item">${enunciadoHtml(i)}</div>
+    ${resposta}
+    <div class="trecho"><span class="rotulo">Trecho de origem · página ${esc(i.trecho.pagina)}</span>${esc(i.trecho.texto)}</div>
+    <div class="acoes">
+      <button class="botao verde pequeno" data-aprovar-item="${i.id}">Aprovar</button>
+      <button class="botao claro pequeno" data-excluir-item="${i.id}">Excluir</button>
+    </div>
+  </article>`;
+}
+
+async function comecarEtapa(etapaId) {
+  try {
+    const inicio = await api(`/etapas/${etapaId}/iniciar`, { metodo: "POST" });
+    estado.etapa = { ...inicio, i: 0, correcao: null, escolha: null, acertos: 0, ocupado: false, novas: [] };
+    location.hash = "#/etapa";
+  } catch (e) { aviso(e.message); }
+}
+
+telas.etapa = function () {
+  const s = estado.etapa;
+  if (!s) { location.hash = "#/trilha"; return; }
+  const item = s.itens[s.i];
+  const c = s.correcao;
+  const tracos = s.itens.map((_, j) =>
+    `<i class="${j < s.i || (j === s.i && c) ? "feito" : j === s.i ? "atual" : ""}"></i>`).join("");
+  let corpo;
+  if (item.tipo === "multipla") {
+    corpo = `<div class="alternativas">${item.alternativas.map((a, k) => {
+      let classe = "";
+      if (c) classe = String(k) === c.gabarito ? "certa" : String(k) === s.escolha ? "errada" : "apagada";
+      return `<button class="alternativa ${classe}" data-resposta="${k}" ${c ? "disabled" : ""}>
+        <span class="letra">${"ABCD"[k]}</span><span>${esc(a)}</span></button>`;
+    }).join("")}</div>`;
+  } else if (item.tipo === "vf") {
+    corpo = `<div class="alternativas vf">${[["V", "Verdadeiro"], ["F", "Falso"]].map(([v, nome]) => {
+      let classe = "";
+      if (c) classe = v === c.gabarito ? "certa" : v === s.escolha ? "errada" : "apagada";
+      return `<button class="alternativa ${classe}" data-resposta="${v}" ${c ? "disabled" : ""}>
+        <span class="letra">${v}</span><span>${nome}</span></button>`;
+    }).join("")}</div>`;
+  } else {
+    corpo = `<form id="form-lacuna" class="lacuna-form">
+      <label class="campo"><span>Sua resposta</span>
+        <input id="resposta-lacuna" autocomplete="off" maxlength="200" ${c ? "disabled" : ""} value="${esc(s.escolha || "")}"
+          class="${c ? (c.correta ? "certa" : "errada") : ""}"></label>
+      ${c ? "" : `<button class="botao roxo">Confirmar</button>`}
+    </form>`;
+  }
+  tela.innerHTML = `
+    <div class="progresso-sessao">
+      <strong>${esc(s.titulo)} · item ${s.i + 1} de ${s.itens.length}</strong>
+      <div class="tracos" aria-hidden="true">${tracos}</div>
+      <span class="serie">${s.acertos} ${s.acertos === 1 ? "acerto" : "acertos"} · precisa de ${s.acertos_para_passar}</span>
+      <button class="link" id="sair-etapa">Sair</button>
+    </div>
+    <article class="carta" id="carta">
+      <span class="rotulo roxo">${NOME_TIPO[item.tipo]}</span>
+      <div class="texto-pergunta">${enunciadoHtml(item)}</div>
+      ${corpo}
+      ${c ? `<div class="correcao ${c.correta ? "ok" : "erro"}" role="status">
+          <strong>${c.correta ? "Certo!" : "Não foi dessa vez."}</strong>
+          ${c.correta ? "" : `<span>Resposta certa: <b>${esc(c.gabarito_texto)}</b></span>`}
+        </div>
+        <div class="trecho"><span class="rotulo">Trecho de origem · página ${esc(c.trecho.pagina)}</span>${esc(c.trecho.texto)}</div>` : ""}
+    </article>
+    <div class="abaixo">
+      ${c ? `<button class="botao roxo" id="continuar-etapa">${s.i + 1 < s.itens.length ? "Continuar" : "Ver resultado"}</button>
+        <span class="nota so-pc">Enter</span>`
+        : `<span class="nota so-pc">${item.tipo === "multipla" ? "Teclas 1 a 4" : item.tipo === "vf" ? "Teclas V ou F" : "Digite e pressione Enter"}</span>`}
+    </div>`;
+  tela.querySelectorAll("[data-resposta]").forEach((b) =>
+    b.addEventListener("click", () => responderItem(b.dataset.resposta)));
+  document.getElementById("form-lacuna")?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const valor = val("resposta-lacuna").trim();
+    if (valor) responderItem(valor);
+  });
+  if (item.tipo === "lacuna" && !c) document.getElementById("resposta-lacuna").focus();
+  document.getElementById("continuar-etapa")?.addEventListener("click", avancarItem);
+  document.getElementById("sair-etapa").addEventListener("click", sairDaEtapa);
+};
+
+async function responderItem(resposta) {
+  const s = estado.etapa;
+  if (!s || s.ocupado || s.correcao) return;
+  s.ocupado = true;
+  try {
+    const item = s.itens[s.i];
+    s.correcao = await api(`/tentativas/${s.tentativa_id}/responder`, {
+      metodo: "POST", corpo: { item_id: item.id, resposta },
+    });
+    s.escolha = resposta;
+    if (s.correcao.correta) s.acertos += 1;
+    telas.etapa();
+  } catch (e) { aviso(e.message); }
+  finally { s.ocupado = false; }
+}
+
+async function avancarItem() {
+  const s = estado.etapa;
+  if (!s || !s.correcao || s.ocupado) return;
+  if (s.i + 1 < s.itens.length) {
+    s.i += 1; s.correcao = null; s.escolha = null;
+    telas.etapa();
+    return;
+  }
+  await finalizarEtapa();
+}
+
+async function finalizarEtapa() {
+  const s = estado.etapa;
+  s.ocupado = true;
+  try {
+    const r = await api(`/tentativas/${s.tentativa_id}/finalizar`, { metodo: "POST" });
+    estado.resultadoEtapa = { ...r, etapa_id: s.etapa_id, titulo: s.titulo };
+    estado.etapa = null;
+    await atualizarEu();
+    location.hash = "#/resultado";
+  } catch (e) { aviso(e.message); s.ocupado = false; }
+}
+
+async function sairDaEtapa() {
+  const s = estado.etapa;
+  const respondidos = s.i + (s.correcao ? 1 : 0);
+  if (respondidos > 0 && !confirm("Sair agora encerra esta tentativa. Os itens sem resposta contam como erro. Sair mesmo assim?")) return;
+  if (respondidos > 0) await finalizarEtapa();
+  else { estado.etapa = null; location.hash = "#/trilha"; }
+}
+
+telas.resultado = function () {
+  const r = estado.resultadoEtapa;
+  if (!r) { location.hash = "#/trilha"; return; }
+  const faltaram = r.acertos_para_passar - r.acertos;
+  tela.innerHTML = `
+    <section class="destaque resumo-topo">
+      <div><h1>${r.passou ? "Etapa concluída!" : "Quase lá"}</h1>
+        <p style="margin:0">${esc(r.titulo)}: ${r.acertos} de ${r.total} certos.
+          ${r.passou
+            ? (r.primeira_conclusao ? "A próxima etapa já está aberta." : "Bom treino! O XP desta etapa já tinha sido ganho.")
+            : `Faltaram ${plural(faltaram, "acerto", "acertos")}. Releia os trechos e tente de novo: você não perde nada.`}</p></div>
+      <div class="xp-ganho">+${r.xp_ganho}<small>XP ganhos</small></div>
+    </section>
+    ${r.novas_conquistas.length ? `<section class="cartao" style="margin-top:22px">
+        <span class="rotulo roxo" style="color:var(--roxo-2)">${r.novas_conquistas.length === 1 ? "Nova conquista" : "Novas conquistas"}</span>
+        <div class="medalhas" style="margin-top:14px">${r.novas_conquistas.map((c) => `<div title="${esc(c.descricao)}">
+          <div class="medalha"></div><b>${esc(c.titulo)}</b><span class="nota">${esc(c.descricao)}</span></div>`).join("")}</div>
+      </section>` : ""}
+    <div class="acao-linha" style="margin-top:22px">
+      ${r.passou && r.proxima_etapa_id ? `<button class="botao amarelo" id="proxima">Ir para a próxima etapa</button>` : ""}
+      ${r.passou ? "" : `<button class="botao roxo" id="de-novo">Tentar de novo</button>`}
+      <a class="botao claro" href="#/trilha">Voltar para a trilha</a>
+    </div>`;
+  if (r.subiu_de_nivel) aviso(`Você chegou ao nível ${r.nivel}!`);
+  document.getElementById("de-novo")?.addEventListener("click", () => comecarEtapa(r.etapa_id));
+  document.getElementById("proxima")?.addEventListener("click", () => { location.hash = "#/trilha"; });
+};
+
 /* ---------- progresso ---------- */
 telas.progresso = async function () {
   const p = await api("/progresso");
@@ -602,13 +989,26 @@ async function mostrarExclusao() {
   });
 }
 
-/* ---------- atalhos de teclado (sessão e tela Hoje) ---------- */
+/* ---------- atalhos de teclado (sessão, etapa da trilha e tela Hoje) ---------- */
+function teclaEtapa(ev) {
+  const s = estado.etapa;
+  const item = s.itens[s.i];
+  const tecla = ev.key.toLowerCase();
+  if (s.correcao) {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); avancarItem(); }
+  } else if (item.tipo === "multipla" && ["1", "2", "3", "4"].includes(tecla)) {
+    ev.preventDefault(); responderItem(String(Number(tecla) - 1));
+  } else if (item.tipo === "vf" && (tecla === "v" || tecla === "f")) {
+    ev.preventDefault(); responderItem(tecla.toUpperCase());
+  }
+}
 document.addEventListener("keydown", (ev) => {
   if (ev.target.closest("input, textarea, select") || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const rota = location.hash.replace(/^#\//, "").split("/")[0] || "hoje";
   if (rota === "hoje" && ev.key === "Enter" && document.getElementById("comecar")) {
     ev.preventDefault(); iniciarSessao();
   }
+  if (rota === "etapa" && estado.etapa) { teclaEtapa(ev); return; }
   if (rota !== "sessao" || !estado.sessao) return;
   if (!estado.sessao.revelado && (ev.key === " " || ev.key === "Enter")) {
     ev.preventDefault(); revelar();

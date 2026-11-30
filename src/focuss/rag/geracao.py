@@ -157,17 +157,17 @@ def gerar_cartoes(
     return filtrar(brutos, {t.id: t.texto for t in trechos}, quantidade)
 
 
-def interpretar(bruto: str) -> list[dict]:
-    """Extrai a lista de cartões do texto do LLM, tolerando ```json e texto em volta."""
+def interpretar(bruto: str, chave: str = "cartoes") -> list[dict]:
+    """Extrai a lista do texto do LLM (em `chave`), tolerando ```json e texto em volta."""
     for candidato in _candidatos_json(bruto):
         try:
             dados = json.loads(candidato)
         except json.JSONDecodeError:
             continue
-        lista = dados.get("cartoes") if isinstance(dados, dict) else dados
+        lista = dados.get(chave) if isinstance(dados, dict) else dados
         if isinstance(lista, list):
             return [c for c in lista if isinstance(c, dict)]
-    raise ErroGeracao("O gerador de cartões devolveu um formato inválido. Tente de novo.")
+    raise ErroGeracao("O gerador devolveu um formato inválido. Tente de novo.")
 
 
 def filtrar(
@@ -185,7 +185,7 @@ def filtrar(
 
 
 def _validar(item: dict, textos_por_trecho: dict[int, str]) -> CartaoGerado | None:
-    trecho_id = _como_id(item.get("trecho"))
+    trecho_id = como_id(item.get("trecho"))
     pergunta = " ".join(str(item.get("pergunta") or "").split())
     resposta = limpar_resposta(str(item.get("resposta") or ""))
     if trecho_id not in textos_por_trecho or not pergunta or not resposta:
@@ -201,7 +201,7 @@ def _validar(item: dict, textos_por_trecho: dict[int, str]) -> CartaoGerado | No
     return CartaoGerado(trecho_id, pergunta, resposta)
 
 
-def _como_id(valor) -> int | None:
+def como_id(valor) -> int | None:
     """Aceita 12, "12" ou "T12"."""
     if isinstance(valor, bool):
         return None

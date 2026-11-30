@@ -1,11 +1,13 @@
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 
-from focuss.api.dependencias import CHAVE_USUARIO, Banco, Logado, Motor
+from focuss.api.dependencias import CHAVE_USUARIO, Agora, Banco, Logado, Motor
 from focuss.api.esquemas import (
     DadosCadastro,
+    DadosEsqueci,
     DadosExclusao,
     DadosLogin,
     DadosPreferencias,
+    DadosRedefinir,
     ResumoExclusao,
     UsuarioSaida,
 )
@@ -16,7 +18,9 @@ from focuss.servicos.contas import (
     definir_modo_foco,
     excluir_conta,
 )
+from focuss.servicos.email import texto_redefinicao
 from focuss.servicos.progresso import resumo_para_exclusao
+from focuss.servicos.senha import pedir_redefinicao, redefinir_senha
 
 router = APIRouter(prefix="/api", tags=["contas"])
 
@@ -43,6 +47,37 @@ def rota_login(dados: DadosLogin, request: Request, sessao: Banco) -> UsuarioSai
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def rota_logout(request: Request) -> None:
+    request.session.clear()
+
+
+@router.post("/senha/esqueci", status_code=status.HTTP_202_ACCEPTED)
+def rota_esqueci_senha(
+    dados: DadosEsqueci, request: Request, tarefas: BackgroundTasks, sessao: Banco, agora: Agora
+) -> dict[str, str]:
+    """Envia o link de redefinição (RF02). A resposta é igual com ou sem conta no e-mail."""
+    pedido = pedir_redefinicao(sessao, dados.email, agora)
+    if pedido is not None:
+        sessao.commit()  # o token precisa estar gravado antes de o e-mail sair
+        usuario, token = pedido
+        link = f"{request.app.state.url_base}/#/redefinir/{token}"
+        tarefas.add_task(
+            request.app.state.carteiro.enviar,
+            usuario.email,
+            "Focuss: redefinir sua senha",
+            texto_redefinicao(usuario.nome, link),
+        )
+    return {
+        "mensagem": "Se houver uma conta com esse e-mail, enviamos um link para criar uma "
+        "senha nova. Confira também a caixa de spam."
+    }
+
+
+@router.post("/senha/redefinir", status_code=status.HTTP_204_NO_CONTENT)
+def rota_redefinir_senha(dados: DadosRedefinir, request: Request, sessao: Banco, agora: Agora):
+    try:
+        redefinir_senha(sessao, dados.token, dados.senha, agora)
+    except ErroCadastro as erro:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(erro)) from erro
     request.session.clear()
 
 

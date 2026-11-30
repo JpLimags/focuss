@@ -19,9 +19,11 @@ from focuss.dados.modelos import (
     Agendamento,
     ConquistaObtida,
     Documento,
+    EtapaTrilha,
     Flashcard,
     RespostaCartao,
     StatusCartao,
+    TentativaEtapa,
     Usuario,
 )
 from focuss.servicos.revisao import contar_para_hoje
@@ -73,6 +75,13 @@ def estatisticas(sessao: Session, usuario: Usuario) -> Estatisticas:
         revisoes=contar(_revisoes(usuario)),
         sequencia=perfil.sequencia if perfil else 0,
         nivel=perfil.nivel if perfil else 1,
+        etapas_concluidas=contar(
+            select(EtapaTrilha.id)
+            .distinct()
+            .join(TentativaEtapa)
+            .join(Documento)
+            .where(Documento.usuario_id == usuario.id, TentativaEtapa.aprovada.is_(True))
+        ),
     )
 
 
@@ -153,7 +162,21 @@ def atividade(
         dia = _data_local(r.respondido_em)
         if dia in por_dia:
             por_dia[dia] += r.xp_ganho
+    tentativas = _tentativas_com_xp(usuario).where(TentativaEtapa.finalizada_em >= desde)
+    for t in sessao.scalars(tentativas):
+        dia = _data_local(t.finalizada_em)
+        if dia in por_dia:
+            por_dia[dia] += t.xp_ganho
     return list(por_dia.items())
+
+
+def _tentativas_com_xp(usuario: Usuario):
+    return (
+        select(TentativaEtapa)
+        .join(EtapaTrilha)
+        .join(Documento)
+        .where(Documento.usuario_id == usuario.id, TentativaEtapa.xp_ganho > 0)
+    )
 
 
 def resumo_para_exclusao(sessao: Session, usuario: Usuario) -> dict[str, int]:

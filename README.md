@@ -35,16 +35,32 @@ O LLM só recebe trechos do material. Cada cartão devolvido passa por uma checa
 determinística (`rag/fidelidade.py`): se as palavras da resposta não estão no trecho de
 origem, o cartão é descartado. Todo cartão gerado nasce rascunho e precisa ser aprovado.
 
+## Recuperar senha
+Em "Esqueci minha senha", o aluno recebe por e-mail um link que vale 30 minutos e só uma vez
+(guardamos só o hash do token). Configure `FOCUSS_SMTP_*` e `FOCUSS_URL_BASE` no `.env`
+(veja `.env.exemplo`). Sem SMTP, o e-mail com o link aparece no terminal do servidor.
+
+## Trilha de conhecimento
+Cada material vira uma trilha de etapas, na ordem do PDF (até 10 etapas). Em cada etapa o
+aluno responde itens de verdade, corrigidos na hora: múltipla escolha, verdadeiro ou falso
+e completar lacuna. Os itens são gerados pelo LLM só a partir dos trechos da etapa e passam
+por checagens determinísticas (`rag/geracao_itens.py`); nascem rascunho e precisam ser
+aprovados. Acertar 70% conclui a etapa e libera a próxima. XP só na primeira conclusão
+(`core/trilha.py`). A revisão de flashcards (SM-2) continua igual; o XP é o mesmo.
+
 ## Rotas principais
 | Tela | Rotas |
 |---|---|
 | Login | `POST /api/cadastro`, `POST /api/login`, `POST /api/logout`, `GET /api/eu` |
+| Senha | `POST /api/senha/esqueci`, `POST /api/senha/redefinir` |
 | Documentos | `POST /api/documentos` (upload), `GET /api/documentos`, `GET /api/documentos/{id}/busca?topico=`, `POST /api/documentos/{id}/gerar` |
 | Rascunhos | `GET /api/cartoes?status=rascunho`, `POST /api/trechos/{id}/cartoes`, `PATCH /api/cartoes/{id}`, `POST /api/cartoes/{id}/aprovar`, `DELETE /api/cartoes/{id}` |
 | Hoje | `GET /api/hoje` |
 | Sessão | `POST /api/sessao/iniciar`, `POST /api/cartoes/{id}/responder`, `POST /api/sessao/pausar`, `POST /api/sessao/encerrar` |
 | Conta | `PATCH /api/eu` (modo foco), `GET /api/eu/exclusao`, `POST /api/eu/excluir` (pede a senha) |
 | Progresso | `GET /api/progresso` (nível, sequência, dominados, conquistas), `GET /api/missoes` |
+| Trilha | `GET /api/trilha`, `POST /api/documentos/{id}/trilha`, `POST /api/etapas/{id}/gerar`, `GET /api/etapas/{id}/itens`, `POST /api/etapas/{id}/aprovar-todos`, `POST /api/itens/{id}/aprovar`, `DELETE /api/itens/{id}` |
+| Etapa | `POST /api/etapas/{id}/iniciar`, `POST /api/tentativas/{id}/responder`, `POST /api/tentativas/{id}/finalizar` |
 
 ## Convenções (clean code)
 Funções pequenas com um propósito, nomes claros, regra de negócio fora da camada web, teste para cada regra.
