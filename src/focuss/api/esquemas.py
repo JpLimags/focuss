@@ -176,6 +176,11 @@ class MissaoSaida(BaseModel):
     concluida: bool
 
 
+class DiaAtividade(BaseModel):
+    data: date
+    xp: int
+
+
 class ProgressoSaida(BaseModel):
     nivel: int
     xp_total: int
@@ -188,6 +193,7 @@ class ProgressoSaida(BaseModel):
     cartoes_dominados: int
     revisoes: int
     conquistas: list[ConquistaSaida]
+    atividade: list[DiaAtividade]  # últimos 28 dias, do mais antigo para hoje
 
 
 RespostaSaida.model_rebuild()  # resolve a referência a ConquistaSaida, definida depois

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focuss</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b3df5'/><circle cx='16' cy='16' r='7' fill='%23ffc23d'/></svg>">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="lateral" id="lateral" hidden>
+      <a class="marca" href="#/hoje">Focu<span>ss</span></a>
+      <nav class="menu" id="menu"></nav>
+      <div class="foco-caixa">
+        <span>Modo foco</span>
+        <button class="chave" id="chave-foco" role="switch" aria-checked="false">
+          <i></i><span id="chave-foco-texto">Desligado</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="principal">
+      <header class="topo" id="topo" hidden>
+        <a class="marca marca-movel" href="#/hoje">Focu<span>ss</span></a>
+        <div class="fichas" id="fichas"></div>
+      </header>
+      <main id="tela" class="tela" tabindex="-1"></main>
+    </div>
+
+    <nav class="menu-inferior" id="menu-inferior" hidden></nav>
+  </div>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

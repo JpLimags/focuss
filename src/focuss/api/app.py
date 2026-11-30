@@ -7,9 +7,11 @@ import os
 import secrets
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from focuss.api.rotas import cartoes, contas, documentos, progresso, revisao
@@ -18,6 +20,8 @@ from focuss.rag.embeddings import CodificadorSentenceTransformers
 from focuss.rag.geracao import ClienteLLM, cliente_do_ambiente
 from focuss.rag.vetorial import ArmazenamentoFaiss
 from focuss.servicos.recuperacao import MotorBusca
+
+PASTA_WEB = Path(__file__).resolve().parent.parent / "web"
 
 
 def motor_busca_padrao() -> MotorBusca:
@@ -51,4 +55,6 @@ def criar_app(
 
     for modulo in (contas, documentos, cartoes, revisao, progresso):
         app.include_router(modulo.router)
+    # Front-end (HTML, CSS e JS puros) em "/". Montado por último: as rotas /api vêm antes.
+    app.mount("/", StaticFiles(directory=PASTA_WEB, html=True), name="web")
     return app

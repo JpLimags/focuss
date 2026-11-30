@@ -62,6 +62,22 @@ def test_progresso_e_conquistas_concedidas_uma_vez(cliente, trecho_id):
     assert sorted(codigos) == ["primeira_revisao", "primeiro_material"]
 
 
+def test_atividade_dos_ultimos_28_dias(cliente, trecho_id):
+    (cid,) = _criar(cliente, trecho_id)
+    cliente.post(f"/api/cartoes/{cid}/responder", json={"botao": "FACIL"})
+    atividade = cliente.get("/api/progresso").json()["atividade"]
+    assert len(atividade) == 28
+    assert atividade[-1]["xp"] == 10  # hoje é o último dia
+    assert sum(d["xp"] for d in atividade[:-1]) == 0
+
+
+def test_front_end_servido_na_raiz(cliente):
+    r = cliente.get("/")
+    assert r.status_code == 200 and "<title>Focuss</title>" in r.text
+    assert cliente.get("/app.js").status_code == 200
+    assert cliente.get("/api/eu").status_code == 200  # a API continua respondendo
+
+
 def test_missoes_avancam_com_as_respostas(cliente, trecho_id):
     antes = cliente.get("/api/missoes").json()
     assert len(antes) == 3 and all(m["progresso"] == 0 for m in antes)

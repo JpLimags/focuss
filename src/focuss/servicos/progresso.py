@@ -139,6 +139,23 @@ def andamento_do_dia(sessao: Session, usuario: Usuario, hoje: date) -> Andamento
     )
 
 
+DIAS_ATIVIDADE = 28  # "Últimas 4 semanas" na tela de Progresso
+
+
+def atividade(
+    sessao: Session, usuario: Usuario, hoje: date, dias: int = DIAS_ATIVIDADE
+) -> list[tuple[date, int]]:
+    """XP ganho em cada um dos últimos `dias` dias (o último é hoje), do mais antigo ao atual."""
+    inicio = hoje - timedelta(days=dias - 1)
+    desde = datetime.combine(inicio - timedelta(days=1), datetime.min.time(), timezone.utc)
+    por_dia = {inicio + timedelta(days=i): 0 for i in range(dias)}
+    for r in sessao.scalars(_revisoes(usuario).where(RespostaCartao.respondido_em >= desde)):
+        dia = _data_local(r.respondido_em)
+        if dia in por_dia:
+            por_dia[dia] += r.xp_ganho
+    return list(por_dia.items())
+
+
 def resumo_para_exclusao(sessao: Session, usuario: Usuario) -> dict[str, int]:
     """O que será apagado junto com a conta (mostrado antes da confirmação, RF03)."""
     est = estatisticas(sessao, usuario)
