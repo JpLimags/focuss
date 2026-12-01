@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/modelos.dart';
 import '../estado.dart';
+import '../miolo.dart';
 import '../tema.dart';
 
 /// Sessão de revisão: um cartão por vez, quatro botões (W03).
@@ -219,7 +220,7 @@ class ResumoSessao extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
         children: [
           const SizedBox(height: 24),
-          const Icon(Icons.verified, size: 64, color: Cores.verde),
+          const Center(child: Miolo(humor: Humor.comemorando, tamanho: 110)),
           const SizedBox(height: 12),
           Text(resumo.mensagem,
               textAlign: TextAlign.center,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/modelos.dart';
 import '../estado.dart';
+import '../miolo.dart';
 import '../tema.dart';
 import 'materiais.dart';
 import 'revisao.dart';
@@ -67,6 +68,7 @@ class _HojeTelaState extends State<HojeTela> {
           if (hoje == null && _erro == null) carregandoCentro,
           if (hoje != null) ...[
             _fichas(hoje),
+            _recado(hoje),
             _revisao(hoje),
             ?_proximaTrilha(),
             if (_missoes.isNotEmpty) _listaMissoes(),
@@ -74,6 +76,20 @@ class _HojeTelaState extends State<HojeTela> {
         ],
       ),
     );
+  }
+
+  /// O Miolo fala o que fazer agora (mesmos recados do site).
+  Widget _recado(Hoje h) {
+    final minutos = (h.pendentes * 1.2).round().clamp(1, 999);
+    final temEtapa = _trilhas.any((t) => t.proxima != null);
+    final (humor, texto) = h.pendentes > 0
+        ? (Humor.feliz,
+            'Bora? ${plural(h.pendentes, 'cartão te espera', 'cartões te esperam')}. '
+                'Uns $minutos min e pronto.')
+        : temEtapa
+            ? (Humor.feliz, 'Fila de cartões zerada! Que tal uma etapa da trilha?')
+            : (Humor.dormindo, 'Tudo em dia. Vou tirar um cochilo até a próxima revisão.');
+    return MioloFala(humor: humor, texto: texto);
   }
 
   Widget _fichas(Hoje h) => Wrap(

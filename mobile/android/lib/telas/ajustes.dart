@@ -58,6 +58,28 @@ class _AjustesTelaState extends State<AjustesTela> {
                     ),
                   ),
                 const SizedBox(height: 14),
+                Caixa(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Aparência', style: titulo),
+                      const SizedBox(height: 10),
+                      SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment(value: ThemeMode.system, label: Text('Automático')),
+                          ButtonSegment(value: ThemeMode.light, label: Text('Claro')),
+                          ButtonSegment(value: ThemeMode.dark, label: Text('Escuro')),
+                        ],
+                        selected: {estado.tema},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (s) => estado.definirTema(s.first),
+                      ),
+                      const SizedBox(height: 8),
+                      const Suave('Automático segue o tema do celular.', tamanho: 12),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 FilledButton.tonal(onPressed: estado.sair, child: const Text('Sair')),
                 const SizedBox(height: 10),
                 TextButton(

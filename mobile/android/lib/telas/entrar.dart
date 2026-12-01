@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
+import '../miolo.dart';
 import '../tema.dart';
 
 enum _Modo { entrar, cadastro, esqueci }
@@ -82,8 +83,12 @@ class _EntrarTelaState extends State<EntrarTela> {
           padding: const EdgeInsets.all(20),
           children: [
             const SizedBox(height: 32),
-            Text('Focuss',
-                style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: cores.primary)),
+            Row(children: [
+              Miolo(humor: _modo == _Modo.esqueci ? Humor.confuso : Humor.feliz, tamanho: 72),
+              const SizedBox(width: 12),
+              Text('Focuss',
+                  style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: cores.primary)),
+            ]),
             const SizedBox(height: 6),
             Suave(_subtitulo, tamanho: 16),
             const SizedBox(height: 20),

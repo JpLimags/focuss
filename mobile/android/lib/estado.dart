@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/cliente.dart';
 import 'api/modelos.dart';
@@ -11,7 +12,19 @@ class Estado extends ChangeNotifier {
   Usuario? usuario;
   bool carregando = true;
 
+  /// Tema escolhido em Ajustes (salvo no aparelho). system = automático.
+  ThemeMode tema = ThemeMode.system;
+  static const _chaveTema = 'focuss_tema';
+
+  Future<void> definirTema(ThemeMode novo) async {
+    tema = novo;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setString(_chaveTema, novo.name);
+  }
+
   Future<void> iniciar() async {
+    final salvo = (await SharedPreferences.getInstance()).getString(_chaveTema);
+    tema = ThemeMode.values.asNameMap()[salvo] ?? ThemeMode.system;
     await api.carregarSessao();
     if (api.temSessao) {
       try {

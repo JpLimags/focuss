@@ -76,22 +76,26 @@ class _ProgressoTelaState extends State<ProgressoTela> {
         ),
       );
 
-  Widget _numeros(Progresso p) => GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.2,
+  // Linhas com altura do conteúdo: uma grade de proporção fixa estoura com fonte maior.
+  Widget _numeros(Progresso p) => Column(
         children: [
-          _numero('${p.xpTotal}', 'XP total'),
-          _numero('${p.revisoes}', 'revisões'),
-          _numero('${p.cartoesAprovados}', 'cartões'),
-          _numero('${p.cartoesDominados}', 'dominados'),
+          Row(children: [
+            _numero('${p.xpTotal}', 'XP total'),
+            const SizedBox(width: 10),
+            _numero('${p.revisoes}', 'revisões'),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            _numero('${p.cartoesAprovados}', 'cartões'),
+            const SizedBox(width: 10),
+            _numero('${p.cartoesDominados}', 'dominados'),
+          ]),
         ],
       );
 
-  Widget _numero(String valor, String rotulo) => Caixa(
+  Widget _numero(String valor, String rotulo) => Expanded(child: _caixaNumero(valor, rotulo));
+
+  Widget _caixaNumero(String valor, String rotulo) => Caixa(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,

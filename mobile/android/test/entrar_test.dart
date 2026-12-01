@@ -29,7 +29,9 @@ void main() {
 
     await t.enterText(find.byType(TextField), ' ana@ex.com ');
     await t.tap(find.text('Enviar link'));
-    await t.pumpAndSettle();
+    // o Miolo anima sem parar, então pumpAndSettle nunca terminaria
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
 
     expect(pedidos.single, 'POST /api/senha/esqueci {"email":"ana@ex.com"}');
     expect(find.textContaining('Se houver uma conta com esse e-mail'), findsOneWidget);

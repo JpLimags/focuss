@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/modelos.dart';
 import '../estado.dart';
+import '../miolo.dart';
 import '../tema.dart';
 
 /// Responder os itens de uma etapa, um por vez, com correção na hora.
@@ -252,16 +253,18 @@ class _JogoEtapaTelaState extends State<JogoEtapaTela> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(c.correta ? Icons.check_circle : Icons.cancel, color: cor),
-            const SizedBox(width: 6),
-            Text(c.correta ? 'Acertou!' : 'Não foi dessa vez',
-                style: TextStyle(color: cor, fontWeight: FontWeight.w800, fontSize: 16)),
+            Miolo(humor: c.correta ? Humor.comemorando : Humor.confuso, tamanho: 52),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.correta ? 'Acertou!' : 'Não foi dessa vez',
+                    style: TextStyle(color: cor, fontWeight: FontWeight.w800, fontSize: 16)),
+                if (!c.correta)
+                  Text('Resposta certa: ${c.gabaritoTexto}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]),
+            ),
           ]),
-          if (!c.correta) ...[
-            const SizedBox(height: 6),
-            Text('Resposta certa: ${c.gabaritoTexto}',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
           TrechoOrigem(c.trecho),
         ],
       ),
@@ -297,8 +300,7 @@ class ResultadoEtapaVista extends StatelessWidget {
     return ListView(
       children: [
         const SizedBox(height: 24),
-        Icon(r.passou ? Icons.flag : Icons.replay,
-            size: 64, color: r.passou ? Cores.verde : Cores.laranja),
+        Center(child: Miolo(humor: r.passou ? Humor.comemorando : Humor.confuso, tamanho: 110)),
         const SizedBox(height: 12),
         Text(r.passou ? 'Etapa concluída!' : 'Quase lá!',
             textAlign: TextAlign.center,

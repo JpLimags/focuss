@@ -25,19 +25,23 @@ class FocussApp extends StatelessWidget {
   const FocussApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Focuss',
-        debugShowCheckedModeBanner: false,
-        theme: temaClaro,
-        darkTheme: temaEscuro,
-        home: ListenableBuilder(
-          listenable: estado,
-          builder: (context, _) {
-            if (estado.carregando) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
-            }
-            return estado.usuario == null ? const EntrarTela() : const Abas();
-          },
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: estado,
+        builder: (context, _) => MaterialApp(
+          title: 'Focuss',
+          debugShowCheckedModeBanner: false,
+          theme: temaClaro,
+          darkTheme: temaEscuro,
+          themeMode: estado.tema,
+          home: ListenableBuilder(
+            listenable: estado,
+            builder: (context, _) {
+              if (estado.carregando) {
+                return const Scaffold(body: Center(child: CircularProgressIndicator()));
+              }
+              return estado.usuario == null ? const EntrarTela() : const Abas();
+            },
+          ),
         ),
       );
 }
