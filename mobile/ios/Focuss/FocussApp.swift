@@ -3,12 +3,15 @@ import SwiftUI
 @main
 struct FocussApp: App {
     @State private var estado = Estado()
+    /// Ajustes > Aparência: "auto" (segue o iPhone), "claro" ou "escuro". Salvo no aparelho.
+    @AppStorage("focuss_tema") private var tema = "auto"
 
     var body: some Scene {
         WindowGroup {
             RaizView()
                 .environment(estado)
                 .tint(Tema.roxo)
+                .preferredColorScheme(tema == "claro" ? .light : tema == "escuro" ? .dark : nil)
         }
     }
 }

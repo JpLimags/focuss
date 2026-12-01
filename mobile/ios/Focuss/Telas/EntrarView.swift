@@ -17,9 +17,12 @@ struct EntrarView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Focuss")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(Tema.roxo)
+                    HStack(spacing: 12) {
+                        MioloView(humor: modo == .esqueci ? .confuso : .feliz, tamanho: 72)
+                        Text("Focuss")
+                            .font(.largeTitle.bold())
+                            .foregroundStyle(Tema.roxo)
+                    }
                     Text(subtitulo)
                         .foregroundStyle(Tema.suave)
                 }

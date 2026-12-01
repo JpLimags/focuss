@@ -126,11 +126,16 @@ struct JogoEtapaView: View {
 
     private func painelCorrecao(_ c: Correcao) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(c.correta ? "Acertou!" : "Não foi dessa vez", systemImage: c.correta ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .font(.headline)
-                .foregroundStyle(c.correta ? Tema.verde : Tema.vermelho)
-            if !c.correta {
-                Text("Resposta certa: \(c.gabaritoTexto)").font(.subheadline.weight(.semibold))
+            HStack(spacing: 10) {
+                MioloView(humor: c.correta ? .comemorando : .confuso, tamanho: 52)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(c.correta ? "Acertou!" : "Não foi dessa vez")
+                        .font(.headline)
+                        .foregroundStyle(c.correta ? Tema.verde : Tema.vermelho)
+                    if !c.correta {
+                        Text("Resposta certa: \(c.gabaritoTexto)").font(.subheadline.weight(.semibold))
+                    }
+                }
             }
             TrechoOrigem(trecho: c.trecho)
         }
@@ -217,9 +222,7 @@ struct ResultadoEtapaView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Image(systemName: resultado.passou ? "flag.checkered" : "arrow.counterclockwise")
-                    .font(.system(size: 56))
-                    .foregroundStyle(resultado.passou ? Tema.verde : Tema.laranja)
+                MioloView(humor: resultado.passou ? .comemorando : .confuso, tamanho: 110)
                     .padding(.top, 30)
                 Text(resultado.passou ? "Etapa concluída!" : "Quase lá!")
                     .font(.title.bold())

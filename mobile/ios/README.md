@@ -31,7 +31,12 @@ rode `xcodegen` de novo e use o `--host 0.0.0.0` na API.
 | Trilha | Etapas por material; gerar e aprovar itens; jogar a etapa com correção na hora |
 | Materiais | Enviar PDF, gerar cartões (com tópico opcional), aprovar/editar/excluir rascunhos |
 | Progresso | Barra do nível, números, atividade de 4 semanas, conquistas |
-| Ajustes | Modo foco, sair, excluir conta |
+| Ajustes | Modo foco, aparência (automático/claro/escuro), sair, excluir conta |
+
+O **Miolo** (o mascote, um cerebrozinho) aparece no login, na tela Hoje, na correção dos
+itens e nos resultados: flutua e pisca, pula no acerto, inclina no erro e dorme com a fila
+zerada. Ele fica parado no modo foco e com "Reduzir movimento" ligado no iPhone.
+O desenho é o mesmo do site, convertido para `Canvas` em `Focuss/Miolo.swift`.
 
 ## Organização
 

@@ -3,6 +3,7 @@ import SwiftUI
 /// Modo foco, sair e excluir a conta.
 struct AjustesView: View {
     @Environment(Estado.self) private var estado
+    @AppStorage("focuss_tema") private var tema = "auto"
     @State private var erro: String?
     @State private var excluindo = false
 
@@ -23,6 +24,18 @@ struct AjustesView: View {
                     } footer: {
                         Text("Desliga animações e efeitos durante o estudo. Seu XP e sua agenda continuam iguais.")
                     }
+                }
+                Section {
+                    Picker("Tema", selection: $tema) {
+                        Text("Automático").tag("auto")
+                        Text("Claro").tag("claro")
+                        Text("Escuro").tag("escuro")
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Aparência")
+                } footer: {
+                    Text("Automático segue o tema do iPhone.")
                 }
                 Section {
                     Button("Sair") { Task { await estado.sair() } }

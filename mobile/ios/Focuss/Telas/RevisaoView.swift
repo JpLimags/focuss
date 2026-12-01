@@ -168,9 +168,7 @@ struct ResumoSessaoView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 56))
-                    .foregroundStyle(Tema.verde)
+                MioloView(humor: .comemorando, tamanho: 110)
                     .padding(.top, 30)
                 Text(resumo.mensagem).font(.title3.bold()).multilineTextAlignment(.center)
                 HStack(spacing: 10) {

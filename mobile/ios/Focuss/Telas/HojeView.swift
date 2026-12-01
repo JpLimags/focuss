@@ -16,6 +16,7 @@ struct HojeView: View {
                     if let erro { Faixa(texto: erro) }
                     if let hoje {
                         fichas(hoje)
+                        recado(hoje)
                         revisao(hoje)
                         if let par = proximaEtapa {
                             proximaTrilha(par.trilha, par.etapa)
@@ -42,6 +43,21 @@ struct HojeView: View {
             if let etapa = trilha.proxima { return (trilha: trilha, etapa: etapa) }
         }
         return nil
+    }
+
+    /// O Miolo fala o que fazer agora (mesmos recados do site).
+    private func recado(_ h: Hoje) -> some View {
+        let minutos = max(1, Int((Double(h.pendentes) * 1.2).rounded()))
+        if h.pendentes > 0 {
+            return MioloFala(
+                humor: .feliz,
+                texto: "Bora? \(plural(h.pendentes, "cartão te espera", "cartões te esperam")). Uns \(minutos) min e pronto."
+            )
+        }
+        if proximaEtapa != nil {
+            return MioloFala(humor: .feliz, texto: "Fila de cartões zerada! Que tal uma etapa da trilha?")
+        }
+        return MioloFala(humor: .dormindo, texto: "Tudo em dia. Vou tirar um cochilo até a próxima revisão.")
     }
 
     private func fichas(_ h: Hoje) -> some View {
