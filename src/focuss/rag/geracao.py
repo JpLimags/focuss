@@ -91,8 +91,13 @@ class ClienteOpenAICompativel:
         chave: str = "",
         tempo_limite: float = 180.0,  # modelo local de 8B no notebook leva de 40 a 120 s
         transporte: httpx.BaseTransport | None = None,
+        raciocinio: str | None = None,
     ) -> None:
         self.modelo = modelo
+        # "reasoning_effort" dos modelos que "pensam" antes de responder (qwen3 etc.).
+        # "none" desliga: no qwen3:8b local a resposta sai ~2x mais rápida. Só é enviado
+        # se configurado, porque nem todo provedor aceita o campo.
+        self.raciocinio = raciocinio
         cabecalhos = {"Authorization": f"Bearer {chave}"} if chave else {}
         self._http = httpx.Client(
             base_url=url_base.rstrip("/") + "/",
@@ -111,6 +116,8 @@ class ClienteOpenAICompativel:
                 {"role": "user", "content": usuario},
             ],
         }
+        if self.raciocinio:
+            corpo["reasoning_effort"] = self.raciocinio
         try:
             r = self._http.post("chat/completions", json=corpo)
         except httpx.HTTPError as erro:
@@ -126,7 +133,8 @@ class ClienteOpenAICompativel:
 
 
 def cliente_do_ambiente() -> ClienteOpenAICompativel | None:
-    """Lê FOCUSS_LLM_URL, FOCUSS_LLM_MODELO e FOCUSS_LLM_CHAVE (ou do arquivo .env).
+    """Lê FOCUSS_LLM_URL, FOCUSS_LLM_MODELO e FOCUSS_LLM_CHAVE (ou do arquivo .env), além dos
+    opcionais FOCUSS_LLM_TEMPO_LIMITE e FOCUSS_LLM_RACIOCINIO.
 
     Sem URL e modelo, o gerador fica desligado e o resto do sistema funciona normalmente.
     """
@@ -134,7 +142,13 @@ def cliente_do_ambiente() -> ClienteOpenAICompativel | None:
     if not url or not modelo:
         return None
     tempo = float(os.environ.get("FOCUSS_LLM_TEMPO_LIMITE") or 180)
-    return ClienteOpenAICompativel(url, modelo, os.environ.get("FOCUSS_LLM_CHAVE", ""), tempo)
+    return ClienteOpenAICompativel(
+        url,
+        modelo,
+        os.environ.get("FOCUSS_LLM_CHAVE", ""),
+        tempo,
+        raciocinio=os.environ.get("FOCUSS_LLM_RACIOCINIO") or None,
+    )
 
 
 def montar_pedido(trechos: list[TrechoParaGerar], quantidade: int) -> str:

@@ -1,0 +1,58 @@
+# Focuss completo em containers: API + LLM local (Ollama). Funciona com Docker e Podman.
+#
+#   docker compose up -d --build      (ou: podman compose up -d --build)
+#   abra http://localhost:8000
+#
+# Na primeira vez, o serviço "modelo" baixa o LLM (~5 GB) antes de a API subir.
+# Acompanhe com: docker compose logs -f modelo
+#
+# O .env da raiz é lido se existir (FOCUSS_SECRET_KEY, SMTP, FOCUSS_URL_BASE...).
+# Endereço e modelo do LLM são definidos aqui e valem mais que o .env.
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - modelos:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    # Só com processador o qwen3:8b é lento (minutos por geração). Com placa NVIDIA,
+    # some também o compose.gpu.yaml (veja o cabeçalho dele).
+
+  # Baixa o modelo uma vez (fica no volume "modelos") e termina.
+  modelo:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${FOCUSS_LLM_MODELO:-qwen3:8b}"]
+    restart: "no"
+
+  api:
+    build: .
+    ports:
+      - "${FOCUSS_PORTA:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      FOCUSS_LLM_URL: http://ollama:11434/v1
+      FOCUSS_LLM_MODELO: ${FOCUSS_LLM_MODELO:-qwen3:8b}
+      FOCUSS_LLM_CHAVE: ollama
+      FOCUSS_LLM_RACIOCINIO: none   # qwen3 sem "pensar" em voz alta: ~2x mais rápido
+    volumes:
+      - dados:/app/data
+    depends_on:
+      modelo:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  modelos:   # LLMs baixados pelo Ollama
+  dados:     # banco SQLite e índices FAISS dos materiais

@@ -25,11 +25,33 @@ uvicorn focuss.api.app:criar_app --factory --reload
 ```
 O banco fica em `data/focuss.db`. Em produção, defina `FOCUSS_SECRET_KEY`; sem ela, o login se perde a cada reinício do servidor.
 
+### Com Docker (API + LLM local)
+Sobe a API e o Ollama juntos, sem instalar Python nem Ollama na máquina (também funciona
+com `podman compose`):
+```bash
+docker compose up -d --build                                    # só processador
+docker compose -f compose.yaml -f compose.gpu.yaml up -d --build  # com placa NVIDIA
+```
+Abra http://localhost:8000. Na primeira vez, o serviço `modelo` baixa o `qwen3:8b`
+(~5 GB) antes de a API subir (`docker compose logs -f modelo` mostra o andamento).
+O banco e os índices ficam no volume `dados`; os modelos, no volume `modelos`.
+O `.env` da raiz é lido se existir (`FOCUSS_SECRET_KEY`, SMTP, `FOCUSS_URL_BASE`).
+Outro modelo: `FOCUSS_LLM_MODELO=llama3.1:8b docker compose up -d`. Outra porta:
+`FOCUSS_PORTA=8080`.
+
+Sem placa de vídeo o `qwen3:8b` leva minutos por geração; com uma RTX 4060 (8 GB),
+cerca de 10 segundos. Para um servidor sem GPU, prefira um provedor externo (veja abaixo).
+Não rode o Ollama do computador e o do container ao mesmo tempo: os dois disputam a
+memória da placa e tudo fica lento. Também não monte a pasta `~/.ollama` do Windows no
+container: o Ollama do Linux grava links que o do Windows não consegue ler.
+
 ## Gerador de cartões (LLM)
 Copie `.env.exemplo` para `.env` e preencha `FOCUSS_LLM_URL`, `FOCUSS_LLM_MODELO` e
 `FOCUSS_LLM_CHAVE`. Funciona com qualquer provedor no formato da OpenAI (Kimi/OpenRouter,
 Gemini, Moonshot, Groq, Ollama). Sem essas variáveis, o resto do sistema funciona e a rota
 de geração responde que o gerador não está configurado.
+Com o `qwen3` no Ollama, use também `FOCUSS_LLM_RACIOCINIO=none`: o modelo deixa de
+"pensar em voz alta" e responde cerca de 2x mais rápido.
 
 O LLM só recebe trechos do material. Cada cartão devolvido passa por uma checagem
 determinística (`rag/fidelidade.py`): se as palavras da resposta não estão no trecho de

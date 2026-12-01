@@ -106,6 +106,22 @@ def test_cliente_monta_chamada_no_formato_openai():
     assert vistos["auth"] == "Bearer chave-x"
     assert vistos["corpo"]["model"] == "modelo-x"
     assert [m["role"] for m in vistos["corpo"]["messages"]] == ["system", "user"]
+    assert "reasoning_effort" not in vistos["corpo"]  # só vai quando configurado
+
+
+def test_cliente_desliga_raciocinio_quando_configurado():
+    corpos = []
+
+    def responder(request):
+        corpos.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "oi"}}]})
+
+    cliente = ClienteOpenAICompativel(
+        "https://llm.exemplo/v1", "qwen3", transporte=httpx.MockTransport(responder),
+        raciocinio="none",
+    )
+    cliente.completar("s", "u")
+    assert corpos[0]["reasoning_effort"] == "none"
 
 
 @pytest.mark.parametrize(
@@ -137,4 +153,8 @@ def test_cliente_do_ambiente(monkeypatch):
     assert cliente_do_ambiente() is None
     monkeypatch.setenv("FOCUSS_LLM_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("FOCUSS_LLM_MODELO", "qwen")
+    monkeypatch.delenv("FOCUSS_LLM_RACIOCINIO", raising=False)
     assert cliente_do_ambiente().modelo == "qwen"
+    assert cliente_do_ambiente().raciocinio is None
+    monkeypatch.setenv("FOCUSS_LLM_RACIOCINIO", "none")
+    assert cliente_do_ambiente().raciocinio == "none"
