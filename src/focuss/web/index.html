@@ -5,6 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Focuss</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b3df5'/><circle cx='16' cy='16' r='7' fill='%23ffc23d'/></svg>">
+  <script>
+    // Tema antes do primeiro desenho (sem piscar claro->escuro). Escolha salva no aparelho:
+    // "auto" (segue o sistema), "claro" ou "escuro". app.js chama focussTema.definir().
+    window.focussTema = (() => {
+      const sistema = matchMedia("(prefers-color-scheme: dark)");
+      let escolha = "auto";
+      try { escolha = localStorage.getItem("focuss-tema") || "auto"; } catch (e) {}
+      const aplicar = () => {
+        const escuro = escolha === "escuro" || (escolha === "auto" && sistema.matches);
+        document.documentElement.dataset.tema = escuro ? "escuro" : "claro";
+      };
+      sistema.addEventListener("change", aplicar);
+      aplicar();
+      return {
+        get escolha() { return escolha; },
+        definir(nova) {
+          escolha = nova;
+          try { localStorage.setItem("focuss-tema", nova); } catch (e) {}
+          aplicar();
+        },
+      };
+    })();
+  </script>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>

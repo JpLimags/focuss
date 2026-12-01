@@ -1,6 +1,8 @@
-/* Focuss: cores e layout dos wireframes W01-W05 (tema claro e escuro). */
+/* Focuss: cores e layout dos wireframes W01-W05 (tema claro e escuro).
+   O tema vem do atributo data-tema no <html>, que o index.html resolve antes de desenhar:
+   "automático" segue o sistema; o aluno também pode fixar claro ou escuro em Ajustes. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --fundo: #f3f2fb;
   --cartao: #ffffff;
   --texto: #1b1a3a;
@@ -28,8 +30,8 @@
   --sombra: 0 2px 0 #e2e0f2;
   --raio: 22px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+:root[data-tema="escuro"] {
+    color-scheme: dark;
     --fundo: #0f0e22;
     --cartao: #1c1b3a;
     --texto: #f1f0ff;
@@ -47,7 +49,6 @@
     --vermelho-texto: #ff9c90;
     --vermelho-claro: #4a1d1a;
     --sombra: 0 2px 0 #08071a;
-  }
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -100,10 +101,8 @@ p { margin: 0 0 10px; }
 .ficha.fogo { background: var(--laranja-claro); color: var(--laranja-texto); }
 .ficha.xp { background: var(--amarelo-claro); color: #8a5a00; }
 .ficha.nivel { background: var(--roxo-claro); color: var(--roxo); }
-@media (prefers-color-scheme: dark) {
-  .ficha.xp { color: var(--amarelo); }
-  .ficha.nivel { color: #c9c0ff; }
-}
+[data-tema="escuro"] .ficha.xp { color: var(--amarelo); }
+[data-tema="escuro"] .ficha.nivel { color: #c9c0ff; }
 .tela { padding: 22px 44px 44px; outline: none; max-width: 1180px; width: 100%; }
 
 .menu-inferior {
@@ -221,6 +220,7 @@ p { margin: 0 0 10px; }
 
 /* Resumo da sessão */
 .resumo-topo { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.resumo-topo > .miolo + div { flex: 1 1 260px; }
 .resumo-topo h1 { color: #fff; margin: 0 0 6px; font-size: clamp(30px, 3.6vw, 42px); }
 .xp-ganho { text-align: center; color: var(--amarelo); font-weight: 800; font-size: clamp(56px, 7vw, 84px); line-height: 1; }
 .xp-ganho small { display: block; color: #fff; font-size: 18px; margin-top: 4px; }
@@ -233,7 +233,7 @@ p { margin: 0 0 10px; }
 .medalha.vazia { background: none; box-shadow: none; border: 2px dashed #c9c4ea; }
 .conquista-nova { text-align: center; display: grid; gap: 8px; align-content: center; }
 .faixa { background: var(--roxo-claro); color: var(--roxo); border-radius: 14px; padding: 14px 20px; }
-@media (prefers-color-scheme: dark) { .faixa { color: #d6cfff; } }
+[data-tema="escuro"] .faixa { color: #d6cfff; }
 
 /* Progresso */
 .numero-medio { font-size: 48px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
@@ -255,7 +255,7 @@ p { margin: 0 0 10px; }
 .acoes { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 .botao.pequeno { font-size: 16px; padding: 11px 18px; border-radius: 12px; }
 .botao.suave { background: var(--roxo-claro); color: var(--roxo); box-shadow: none; }
-@media (prefers-color-scheme: dark) { .botao.suave { color: #d6cfff; } }
+[data-tema="escuro"] .botao.suave { color: #d6cfff; }
 .campo { display: grid; gap: 6px; margin-bottom: 14px; }
 .campo span { font-weight: 600; font-size: 15px; }
 .campo input, .campo textarea, .campo select {
@@ -303,13 +303,14 @@ p { margin: 0 0 10px; }
 .alternativa.errada { border-color: var(--vermelho); background: var(--vermelho-claro); }
 .alternativa.errada .letra { background: var(--vermelho); color: #fff; }
 .alternativa.apagada { opacity: .55; }
-@media (prefers-color-scheme: dark) { .alternativa .letra { color: #d6cfff; } }
+[data-tema="escuro"] .alternativa .letra { color: #d6cfff; }
 
 .lacuna-form { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .lacuna-form .campo { margin: 0; }
 .lacuna-form input.certa { border-color: var(--verde); background: var(--verde-claro); }
 .lacuna-form input.errada { border-color: var(--vermelho); background: var(--vermelho-claro); }
-.correcao { margin-top: 22px; border-radius: 14px; padding: 14px 18px; display: grid; gap: 4px; font-size: 17px; }
+.correcao { margin-top: 22px; border-radius: 14px; padding: 12px 18px; display: flex; align-items: center; gap: 14px; font-size: 17px; }
+.correcao > div { display: grid; gap: 4px; }
 .correcao.ok { background: var(--verde-claro); color: var(--verde-texto); }
 .correcao.erro { background: var(--vermelho-claro); color: var(--vermelho-texto); }
 @media (max-width: 820px) {
@@ -326,6 +327,57 @@ p { margin: 0 0 10px; }
 .abas { display: grid; grid-template-columns: 1fr 1fr; background: var(--fundo); border-radius: 12px; padding: 4px; margin: 20px 0; }
 .abas button { border: 0; background: none; padding: 10px; border-radius: 9px; font-weight: 700; cursor: pointer; color: var(--suave); }
 .abas button.ativa { background: var(--cartao); color: var(--texto); box-shadow: var(--sombra); }
+
+/* Miolo, o mascote: cada humor mostra as peças dele e tem uma animação curta */
+.marca-miolo { display: flex; align-items: center; gap: 12px; }
+.marca-miolo .marca { margin: 0; }
+.miolo { flex: none; overflow: visible; }
+.miolo .olhos-fechados, .miolo .boca, .miolo .extra { display: none; }
+.miolo.feliz .boca-feliz, .miolo.comemorando .boca-aberta,
+.miolo.confuso .boca-confusa, .miolo.dormindo .boca-sono { display: inline; }
+.miolo.dormindo .olhos-abertos { display: none; }
+.miolo.dormindo .olhos-fechados, .miolo.dormindo .zzz,
+.miolo.comemorando .brilhos, .miolo.confuso .interrogacao { display: inline; }
+.miolo.confuso .pupilas { transform: translate(-2px, -4px); }
+.miolo .miolo-corpo { transform-box: fill-box; transform-origin: 50% 100%; }
+.miolo.feliz .miolo-corpo { animation: miolo-flutua 3s ease-in-out infinite; }
+.miolo.comemorando .miolo-corpo { animation: miolo-pula .8s ease-out 2; }
+.miolo.confuso .miolo-corpo { animation: miolo-inclina 2.2s ease-in-out infinite; }
+.miolo.dormindo .miolo-corpo { animation: miolo-respira 4s ease-in-out infinite; }
+.miolo .olhos-abertos { transform-box: fill-box; transform-origin: center; animation: miolo-pisca 5s infinite; }
+.miolo .brilhos path { transform-box: fill-box; transform-origin: center; animation: miolo-brilha 1.2s ease-in-out infinite; }
+.miolo .brilhos path:nth-child(2) { animation-delay: .3s; }
+.miolo .brilhos path:nth-child(3) { animation-delay: .6s; }
+.miolo .zzz text { animation: miolo-zzz 3s ease-in-out infinite; }
+.miolo .zzz text:nth-child(2) { animation-delay: 1.2s; }
+.miolo .interrogacao { animation: miolo-flutua 1.8s ease-in-out infinite; }
+@keyframes miolo-flutua { 50% { transform: translateY(-4px); } }
+@keyframes miolo-pula {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.08, .9); }
+  45% { transform: translateY(-16px) scale(.95, 1.06); }
+  75% { transform: translateY(0) scale(1.05, .95); }
+}
+@keyframes miolo-inclina { 0%, 100% { transform: rotate(0); } 30%, 60% { transform: rotate(-7deg); } }
+@keyframes miolo-respira { 50% { transform: scale(1.03, .97); } }
+@keyframes miolo-pisca { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes miolo-brilha { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes miolo-zzz { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -8px); } }
+.miolo-fala { display: flex; align-items: center; gap: 14px; margin: -6px 0 22px; }
+.balao {
+  position: relative; margin: 0; background: var(--cartao); border: 1px solid var(--linha);
+  border-radius: 18px; padding: 12px 16px; font-weight: 600; box-shadow: var(--sombra); max-width: 520px;
+}
+.balao::before {
+  content: ""; position: absolute; left: -8px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+  background: var(--cartao); border-left: 1px solid var(--linha); border-bottom: 1px solid var(--linha);
+  transform: rotate(45deg);
+}
+
+/* Ajustes: escolha do tema */
+.opcoes-tema { display: inline-grid; grid-template-columns: repeat(3, auto); background: var(--fundo); border-radius: 12px; padding: 4px; gap: 2px; }
+.opcoes-tema button { border: 0; background: none; padding: 8px 14px; border-radius: 9px; font-weight: 700; cursor: pointer; color: var(--suave); }
+.opcoes-tema button[aria-pressed="true"] { background: var(--cartao); color: var(--texto); box-shadow: var(--sombra); }
 
 .aviso { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--texto); color: var(--fundo); padding: 12px 20px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: calc(100% - 32px); }
 @media (max-width: 820px) { .aviso { bottom: 100px; } }

@@ -136,6 +136,63 @@ window.addEventListener("hashchange", rotear);
 /* ---------- telas ---------- */
 const telas = {};
 
+/* ---------- Miolo: o mascote (um cerebrozinho) ----------
+   humor: "feliz" (flutua e pisca), "comemorando" (pula com brilhos), "confuso" (inclina,
+   com "?"), "dormindo" (olhos fechados, "z"). No modo foco e com "reduzir movimento" do
+   sistema ele fica parado (regras em estilo.css). */
+const HUMOR_MIOLO = {
+  feliz: "feliz", comemorando: "comemorando", confuso: "pensando", dormindo: "dormindo",
+};
+function miolo(humor = "feliz", tamanho = 96) {
+  return `<svg class="miolo ${humor}" viewBox="0 0 120 120" width="${tamanho}" height="${tamanho}"
+    role="img" aria-label="Miolo, o mascote, ${HUMOR_MIOLO[humor] || "feliz"}">
+    <g class="miolo-corpo">
+      <ellipse cx="45" cy="106" rx="11" ry="5.5" fill="#5b3df5"/>
+      <ellipse cx="75" cy="106" rx="11" ry="5.5" fill="#5b3df5"/>
+      <path d="M60 12c13 0 21 5 25 11 11 0 21 8 21 20 6 6 9 14 6 23-2 16-16 36-52 36S10 82 8 66c-3-9 0-17 6-23 0-12 10-20 21-20 4-6 12-11 25-11z"
+        fill="#9b7bff" stroke="#7a55f0" stroke-width="2.5"/>
+      <g fill="none" stroke="#d9ccff" stroke-width="3" stroke-linecap="round">
+        <path d="M60 16c-4 8 4 14 0 24"/>
+        <path d="M33 29c7 1 9 8 4 12"/>
+        <path d="M87 29c-7 1-9 8-4 12"/>
+        <path d="M18 50c7-3 13 1 13 8"/>
+        <path d="M102 50c-7-3-13 1-13 8"/>
+      </g>
+      <g class="olhos-abertos">
+        <ellipse cx="46" cy="64" rx="9.5" ry="11" fill="#fff"/>
+        <ellipse cx="74" cy="64" rx="9.5" ry="11" fill="#fff"/>
+        <g class="pupilas" fill="#1b1a3a">
+          <circle cx="47.5" cy="66" r="5.5"/><circle cx="75.5" cy="66" r="5.5"/>
+        </g>
+        <circle cx="50" cy="62.5" r="2" fill="#fff"/><circle cx="78" cy="62.5" r="2" fill="#fff"/>
+      </g>
+      <g class="olhos-fechados" fill="none" stroke="#1b1a3a" stroke-width="3" stroke-linecap="round">
+        <path d="M38 66q8 6 16 0"/><path d="M66 66q8 6 16 0"/>
+      </g>
+      <circle cx="33" cy="79" r="5.5" fill="#ff8fb1" opacity=".55"/>
+      <circle cx="87" cy="79" r="5.5" fill="#ff8fb1" opacity=".55"/>
+      <path class="boca boca-feliz" d="M52 81q8 8 16 0" fill="none" stroke="#1b1a3a" stroke-width="3" stroke-linecap="round"/>
+      <path class="boca boca-aberta" d="M49 79q11 16 22 0z" fill="#1b1a3a"/>
+      <path class="boca boca-confusa" d="M50 85q5-4 10 0t10 0" fill="none" stroke="#1b1a3a" stroke-width="3" stroke-linecap="round"/>
+      <ellipse class="boca boca-sono" cx="60" cy="84" rx="3.5" ry="3" fill="#1b1a3a"/>
+    </g>
+    <g class="extra brilhos" fill="#ffc23d">
+      <path d="M14 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+      <path d="M104 14l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z"/>
+      <path d="M108 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/>
+    </g>
+    <text class="extra interrogacao" x="98" y="30" font-size="26" font-weight="800" fill="#8b5cf6">?</text>
+    <g class="extra zzz" font-weight="800" fill="#8b8aa8">
+      <text x="90" y="34" font-size="13">z</text><text x="100" y="20" font-size="18">z</text>
+    </g>
+  </svg>`;
+}
+
+/** Miolo com um balão de fala ao lado. */
+function mioloFala(humor, texto, tamanho = 84) {
+  return `<div class="miolo-fala">${miolo(humor, tamanho)}<p class="balao">${texto}</p></div>`;
+}
+
 telas.entrar = function () {
   estado.eu = null;
   desenharMoldura("entrar");
@@ -144,7 +201,7 @@ telas.entrar = function () {
     if (modo === "esqueci") {
       tela.innerHTML = `
         <div class="entrar"><form class="cartao" id="form-esqueci">
-          <div class="marca">Focu<span>ss</span></div>
+          <div class="marca-miolo">${miolo("confuso", 64)}<div class="marca">Focu<span>ss</span></div></div>
           <h2 style="margin-top:18px">Esqueci minha senha</h2>
           <p class="nota">Informe o e-mail da sua conta. Enviaremos um link para você criar uma senha nova.</p>
           <label class="campo"><span>E-mail</span><input id="email" type="email" autocomplete="email" required></label>
@@ -167,7 +224,7 @@ telas.entrar = function () {
     }
     tela.innerHTML = `
       <div class="entrar"><form class="cartao" id="form-entrar">
-        <div class="marca">Focu<span>ss</span></div>
+        <div class="marca-miolo">${miolo("feliz", 64)}<div class="marca">Focu<span>ss</span></div></div>
         <p class="nota">Estude seus PDFs em sessões curtas, no seu ritmo.</p>
         <div class="abas">
           <button type="button" data-modo="entrar" class="${modo === "entrar" ? "ativa" : ""}">Entrar</button>
@@ -240,8 +297,14 @@ telas.hoje = async function () {
   const minutos = Math.max(1, Math.round(n * 1.2));
   const ultimos7 = prog.atividade.slice(-7);
   const falta = prog.xp_para_proximo_nivel - prog.xp_no_nivel;
+  const [humor, recado] = n > 0
+    ? ["feliz", `Bora? ${plural(n, "cartão te espera", "cartões te esperam")}. Uns ${minutos} min e pronto.`]
+    : proxima
+      ? ["feliz", "Fila de cartões zerada! Que tal uma etapa da trilha?"]
+      : ["dormindo", "Tudo em dia. Vou tirar um cochilo até a próxima revisão."];
   tela.innerHTML = `
     <h1>Bom ver você, ${esc(primeiroNome(estado.eu.nome))}</h1>
+    ${mioloFala(humor, esc(recado))}
     <div class="grade hoje-grade">
       <div class="coluna">
         <section class="destaque">
@@ -412,6 +475,7 @@ telas.resumo = async function () {
   const nova = dados.novas[0];
   tela.innerHTML = `
     <section class="destaque resumo-topo">
+      ${miolo(dados.pausada ? "dormindo" : "comemorando", 88)}
       <div><h1>${dados.pausada ? "Sessão pausada" : "Sessão concluída"}</h1>
         <p style="margin:0">${plural(r.respondidos, "cartão", "cartões")} em ${plural(Math.max(r.minutos, 1), "minuto", "minutos")}. ${r.acertos} com Bom ou Fácil. Boa, ${esc(primeiroNome(estado.eu.nome))}.</p></div>
       <div class="xp-ganho">+${r.xp_ganho}<small>XP ganhos</small></div>
@@ -802,8 +866,9 @@ telas.etapa = function () {
       <div class="texto-pergunta">${enunciadoHtml(item)}</div>
       ${corpo}
       ${c ? `<div class="correcao ${c.correta ? "ok" : "erro"}" role="status">
-          <strong>${c.correta ? "Certo!" : "Não foi dessa vez."}</strong>
-          ${c.correta ? "" : `<span>Resposta certa: <b>${esc(c.gabarito_texto)}</b></span>`}
+          ${miolo(c.correta ? "comemorando" : "confuso", 52)}
+          <div><strong>${c.correta ? "Certo!" : "Não foi dessa vez."}</strong>
+          ${c.correta ? "" : `<span>Resposta certa: <b>${esc(c.gabarito_texto)}</b></span>`}</div>
         </div>
         <div class="trecho"><span class="rotulo">Trecho de origem · página ${esc(c.trecho.pagina)}</span>${esc(c.trecho.texto)}</div>` : ""}
     </article>
@@ -877,6 +942,7 @@ telas.resultado = function () {
   const faltaram = r.acertos_para_passar - r.acertos;
   tela.innerHTML = `
     <section class="destaque resumo-topo">
+      ${miolo(r.passou ? "comemorando" : "confuso", 88)}
       <div><h1>${r.passou ? "Etapa concluída!" : "Quase lá"}</h1>
         <p style="margin:0">${esc(r.titulo)}: ${r.acertos} de ${r.total} certos.
           ${r.passou
@@ -941,6 +1007,14 @@ telas.ajustes = async function () {
         <p class="nota">Desliga animações e efeitos durante o estudo. Seu XP e sua agenda continuam iguais.</p>
       </section>
       <section class="cartao">
+        <div class="cabeca"><h2>Aparência</h2>
+          <div class="opcoes-tema" role="group" aria-label="Tema">
+            ${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([v, nome]) =>
+              `<button data-opcao="${v}" aria-pressed="${window.focussTema.escolha === v}">${nome}</button>`).join("")}
+          </div></div>
+        <p class="nota">Automático segue o tema do seu aparelho. A escolha fica salva neste navegador.</p>
+      </section>
+      <section class="cartao">
         <h2>Conta</h2>
         <p class="nota">${esc(eu.nome)} · ${esc(eu.email)}</p>
         <button class="botao claro pequeno" id="sair">Sair</button>
@@ -952,6 +1026,11 @@ telas.ajustes = async function () {
       </section>
     </div>`;
   document.getElementById("foco-ajustes").addEventListener("click", alternarFoco);
+  tela.querySelectorAll(".opcoes-tema button").forEach((b) => b.addEventListener("click", () => {
+    window.focussTema.definir(b.dataset.opcao);
+    tela.querySelectorAll(".opcoes-tema button").forEach((o) =>
+      o.setAttribute("aria-pressed", String(o === b)));
+  }));
   document.getElementById("sair").addEventListener("click", async () => {
     await api("/logout", { metodo: "POST" }).catch(() => null);
     estado.eu = null; location.hash = "#/entrar";
