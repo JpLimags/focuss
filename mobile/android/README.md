@@ -61,6 +61,8 @@ test/                cliente, modelos e tela de login
 
 ## Limitações conhecidas
 
-- `usesCleartextTraffic` está ligado para aceitar a API em `http` durante o desenvolvimento.
-  Em produção, sirva a API em `https` e remova isso do `AndroidManifest.xml`.
+- A versão final (`--release`) só aceita a API em `https`; a de desenvolvimento aceita `http`.
+- O APK final é assinado com a chave apontada em `android/key.properties`, que fica fora do git.
+  Sem esse arquivo, o build usa a chave de teste. Guarde uma cópia da chave: sem ela não dá
+  para atualizar o app já instalado.
 - Redefinir a senha acontece no site (o link do e-mail abre o navegador).

@@ -1,12 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- usesCleartextTraffic: aceita a API em http durante o desenvolvimento.
-         Em produção, sirva a API em https e remova. -->
+    <!-- Só https. O http do desenvolvimento é liberado em src/debug/AndroidManifest.xml.
+         allowBackup=false: o login não vai para a cópia de segurança do celular. -->
     <application
         android:label="Focuss"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
