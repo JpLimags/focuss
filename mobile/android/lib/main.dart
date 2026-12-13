@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api/cliente.dart';
 import 'estado.dart';
 import 'tema.dart';
+import 'telas/abertura.dart';
 import 'telas/ajustes.dart';
 import 'telas/entrar.dart';
 import 'telas/hoje.dart';
@@ -36,10 +37,10 @@ class FocussApp extends StatelessWidget {
           home: ListenableBuilder(
             listenable: estado,
             builder: (context, _) {
-              if (estado.carregando) {
-                return const Scaffold(body: Center(child: CircularProgressIndicator()));
-              }
-              return estado.usuario == null ? const EntrarTela() : const Abas();
+              return Abertura(
+                pronto: !estado.carregando,
+                proxima: estado.usuario == null ? const EntrarTela() : const Abas(),
+              );
             },
           ),
         ),

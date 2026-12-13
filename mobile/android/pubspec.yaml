@@ -1,7 +1,7 @@
 name: focuss
 description: "Focuss para Android: revisão espaçada e trilha de conhecimento para estudantes com TDAH."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.0
@@ -22,3 +22,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    # Gabarito, de The Gabarito Project Authors (SIL Open Font License 1.1)
+    - family: Gabarito
+      fonts:
+        - asset: assets/Gabarito.ttf
