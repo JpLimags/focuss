@@ -26,6 +26,7 @@ rode `xcodegen` de novo e use o `--host 0.0.0.0` na API.
 
 | Aba | O que faz |
 |---|---|
+| Abertura | Carregamento de 2 s enquanto confere o login; um toque pula |
 | Entrar | Login, criar conta, "Esqueci minha senha" (o link chega por e-mail e abre no site) |
 | Hoje | Nível, XP, sequência, revisão do dia, próxima etapa da trilha, missões |
 | Trilha | Etapas por material; gerar e aprovar itens; jogar a etapa com correção na hora |

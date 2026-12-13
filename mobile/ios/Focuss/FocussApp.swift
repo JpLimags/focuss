@@ -18,17 +18,20 @@ struct FocussApp: App {
 
 struct RaizView: View {
     @Environment(Estado.self) private var estado
+    @State private var aberturaTerminou = false
 
     var body: some View {
         Group {
-            if estado.carregando {
-                ProgressView()
+            if estado.carregando || !aberturaTerminou {
+                AberturaView(conectando: estado.carregando) { aberturaTerminou = true }
+                    .transition(.opacity)
             } else if estado.usuario == nil {
                 EntrarView()
             } else {
                 AbasView()
             }
         }
+        .animation(.easeOut(duration: 0.35), value: aberturaTerminou)
         .task { await estado.iniciar() }
     }
 }
