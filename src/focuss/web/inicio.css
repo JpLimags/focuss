@@ -119,6 +119,19 @@ li:nth-child(even) > .lp-marco { left: 70%; }
 .lp-regras li { font-size: clamp(30px, 4.7vw, 60px); line-height: 1.1; font-weight: 700; letter-spacing: -.015em; padding: 22px 0; max-width: 22ch; color: #7d7ba8; transition: color .3s; }
 .lp-regras .acesa { color: #fff; }
 
+/* Baixar o app: de volta ao amarelo, agora sem barulho */
+.lp-app {
+  background: var(--barulho); color: var(--tinta); padding: clamp(80px, 10vw, 130px) clamp(20px, 5vw, 64px);
+  display: flex; justify-content: center; align-items: center; gap: clamp(40px, 9vw, 130px);
+}
+.lp-app > div { max-width: 560px; }
+.lp-app p { margin: 18px 0 28px; max-width: 42ch; font-size: 21px; }
+.lp-app .lp-botao { background: var(--tinta); color: #fff; box-shadow: 0 5px 0 #5c430a; }
+.lp-app .lp-miudo { margin: 24px 0 0; font-size: 16px; }
+.lp-app figure { margin: 0; text-align: center; font-weight: 700; font-size: 17px; }
+.lp-app img { display: block; background: #fff; border-radius: 20px; padding: 10px; margin-bottom: 14px; }
+@media (max-width: 760px) { .lp-app figure { display: none; } }  /* já está no celular */
+
 .lp-fim { background: #d5cbff; color: var(--tinta); text-align: center; padding: clamp(80px, 11vw, 140px) 20px; display: grid; justify-items: center; gap: 26px; }
 .lp-fim h2 { max-width: 15ch; }
 
