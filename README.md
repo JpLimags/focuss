@@ -48,6 +48,9 @@ memória da placa e tudo fica lento. Também não monte a pasta `~/.ollama` do W
 container: o Ollama do Linux grava links que o do Windows não consegue ler.
 
 ### No ar, para usar pelo celular
+App para Android: [baixar o APK](https://github.com/JpLimags/focuss/releases/latest/download/Focuss.apk) (Releases). Para publicar uma versão nova,
+`gh release create vX.Y.Z Focuss.apk`: o nome do arquivo precisa ser sempre `Focuss.apk`.
+
 Neste PC com um túnel https (`deploy/ligar.ps1`) ou na nuvem com o Modal: veja
 [deploy/README.md](deploy/README.md).
 

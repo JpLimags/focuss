@@ -253,6 +253,6 @@ def test_documentacao_da_api_so_em_desenvolvimento(app, motor, monkeypatch):
 
 def test_pagina_inicial_e_fontes_sao_servidas_pelo_proprio_site(app):
     c = TestClient(app)
-    for arquivo in ("inicio.js", "inicio.css", "gabarito.woff2", "atkinson.woff2"):
+    for arquivo in ("inicio.js", "inicio.css", "gabarito.woff2", "atkinson.woff2", "baixar.svg"):
         assert c.get(f"/{arquivo}").status_code == 200, arquivo
     assert "http" not in c.get("/inicio.css").text  # nada de fora: a CSP bloquearia
