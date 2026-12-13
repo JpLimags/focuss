@@ -1,0 +1,13 @@
+# Usa a placa de vídeo NVIDIA no Ollama (a geração fica várias vezes mais rápida).
+#   docker compose -f compose.yaml -f compose.gpu.yaml up -d --build
+# Precisa do driver NVIDIA no computador. No Windows, o Docker Desktop (WSL 2) já
+# repassa a placa; num servidor Linux, instale o NVIDIA Container Toolkit.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

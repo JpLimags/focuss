@@ -1,0 +1,146 @@
+/* Página inicial. Amarelo é barulho, roxo é foco: a cor da tela conta a história.
+   As cores são fixas (não seguem o tema claro/escuro), menos na trilha. */
+@font-face { font-family: "Gabarito"; src: url("gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Atkinson"; src: url("atkinson.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+body.na-inicio .tela { max-width: none; padding: 0; }
+.lp { --tinta: #17173a; --barulho: #ffc23d; --foco: #5b3df5; font-family: "Atkinson", system-ui, sans-serif; font-size: 19px; line-height: 1.5; }
+.lp h1, .lp h2, .lp h3, .lp-marca, .lp-pergunta, .lp-regras li, .lp-botao { font-family: "Gabarito", system-ui, sans-serif; }
+.lp h1, .lp h2, .lp h3 { margin: 0; text-wrap: balance; }
+.lp a:focus-visible, .lp button:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.lp-botao {
+  display: inline-block; background: var(--barulho); color: var(--tinta); text-decoration: none;
+  font-weight: 700; font-size: 21px; line-height: 1.2; padding: 15px 28px 16px; border-radius: 16px;
+  box-shadow: 0 5px 0 #d99a12;
+}
+.lp-botao:active { transform: translateY(4px); box-shadow: 0 1px 0 #d99a12; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Abertura */
+.lp-heroi {
+  position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: grid; grid-template-rows: auto 1fr;
+  background: var(--barulho); color: var(--tinta); transition: background-color .9s ease .1s, color .5s ease;
+}
+.lp-heroi.focado { background: var(--foco); color: #fff; }
+.lp-topo { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 20px clamp(20px, 5vw, 64px); }
+.lp-marca { font-weight: 800; font-size: 28px; line-height: 1; background: var(--barulho); padding: 9px 16px 11px; margin-left: -16px; border-radius: 12px; transition: background-color .9s ease .1s; }
+.focado .lp-marca { background: transparent; }
+.lp-topo a {
+  color: var(--tinta); background: #fff; font-weight: 700; text-decoration: none; padding: 9px 20px 10px; border-radius: 12px;
+}
+.lp-ruido {
+  position: absolute; inset: -20px -30px; text-align: justify; user-select: none;
+  font-size: clamp(19px, 2.1vw, 30px); line-height: 1.42; font-weight: 500;
+  -webkit-mask-image: radial-gradient(ellipse min(620px, 84vw) 300px at 50% 52%, transparent 74%, #000 100%);
+  mask-image: radial-gradient(ellipse min(620px, 84vw) 300px at 50% 52%, transparent 74%, #000 100%);
+}
+.lp-ruido span { display: inline-block; transform: translateY(var(--y)) rotate(var(--r)); transition: transform 1s cubic-bezier(.55, 0, .9, .4) var(--d), opacity .5s linear calc(var(--d) + .35s); }
+.lp-ruido .solta { animation: lp-treme 2.6s ease-in-out calc(var(--d) * -4) infinite alternate; }
+.lp-heroi.focado .lp-ruido { -webkit-mask-image: none; mask-image: none; }
+.lp-heroi.focado .lp-ruido { color: var(--tinta); }
+.lp-heroi.focado .lp-ruido span { animation: none; transform: translateY(70vh) rotate(calc(var(--r) * 9)); opacity: 0; }
+@keyframes lp-treme { to { transform: translate(7px, calc(var(--y) * -1)) rotate(calc(var(--r) * -1)); } }
+.lp-pensamentos span {
+  position: absolute; z-index: 2; background: var(--tinta); color: #fff; font-weight: 600; white-space: nowrap;
+  padding: 8px 16px 10px; border-radius: 18px 18px 18px 4px; transition: transform .35s ease-in, opacity .3s;
+  animation: lp-passa 9s ease-in-out infinite alternate;
+}
+.lp-pensamentos span:nth-child(1) { left: 6%; top: 19%; }
+.lp-pensamentos span:nth-child(2) { right: 8%; top: 15%; animation-duration: 7s; }
+.lp-pensamentos span:nth-child(3) { left: 4%; bottom: 15%; animation-duration: 11s; }
+.lp-pensamentos span:nth-child(4) { right: 5%; bottom: 24%; animation-duration: 8s; }
+.lp-pensamentos span:nth-child(5) { left: 34%; top: 11%; animation-duration: 6s; }
+.lp-pensamentos span:nth-child(6) { right: 9%; bottom: 6%; animation-duration: 10s; }
+.lp-heroi.focado .lp-pensamentos span { animation: none; transform: scale(0); opacity: 0; }
+@keyframes lp-passa { from { transform: translateX(-26px) rotate(-2deg); } to { transform: translateX(34px) rotate(2deg); } }
+
+.lp-palco { position: relative; z-index: 3; align-self: center; justify-self: center; width: min(720px, 100% - 40px); text-align: center; display: grid; justify-items: center; gap: 30px; padding: 20px 0 9vh; }
+.lp h1 { font-size: clamp(42px, 6.6vw, 82px); line-height: .98; font-weight: 800; letter-spacing: -.025em; }
+.lp-antes p { margin: 20px auto 0; max-width: 34ch; font-size: 21px; font-weight: 500; }
+.lp-chave {
+  display: inline-flex; align-items: center; gap: 16px; border: 0; background: var(--tinta); color: #fff; cursor: pointer;
+  font: 700 21px/1.2 "Gabarito", system-ui, sans-serif; padding: 13px 28px 13px 14px; border-radius: 99px; transition: background-color .4s;
+}
+.lp-trilho { width: 70px; height: 40px; border-radius: 20px; background: #4a4980; position: relative; transition: background-color .25s; }
+.lp-trilho i { position: absolute; top: 5px; left: 5px; width: 30px; height: 30px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3, 1.5, .6, 1); }
+.lp-chave[aria-checked="true"] .lp-trilho { background: #2fb56b; }
+.lp-chave[aria-checked="true"] .lp-trilho i { transform: translateX(30px); }
+.lp-heroi.focado .lp-chave { background: transparent; font-size: 17px; padding: 6px; order: 2; }
+
+/* O Miolo é roxo: sobre o roxo, ganha contorno claro e pés escuros */
+.lp-heroi .miolo-corpo > path { stroke: #d9ccff; }
+.lp-heroi .miolo-corpo > ellipse:not(.boca) { fill: var(--tinta); }
+.lp-depois:not([hidden]) { display: grid; justify-items: center; gap: 24px; }
+.lp-pergunta { margin: 0; font-size: clamp(33px, 5vw, 60px); font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.lp-pergunta > span { display: inline-block; }
+.lp-lacuna { position: relative; min-width: 3.6em; height: 1.15em; vertical-align: -.2em; border-bottom: 5px solid var(--barulho); }
+.lp-lacuna.cheia { color: var(--barulho); height: auto; vertical-align: baseline; border-color: transparent; }
+.lp-opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.lp-opcoes button { border: 0; background: #fff; color: var(--tinta); font: 700 21px/1.2 "Atkinson", system-ui, sans-serif; padding: 14px 26px 15px; border-radius: 14px; cursor: pointer; }
+.lp-opcoes .certa { background: #2fb56b; color: #08240f; }
+.lp-opcoes .errada { background: #cfc6ff; text-decoration: line-through; }
+.lp-retorno { margin: 0; min-height: 62px; font-size: 19px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: center; }
+
+/* Trilha */
+.lp-caminho { position: relative; background: var(--fundo); color: var(--texto); padding: clamp(90px, 13vw, 170px) clamp(20px, 5vw, 64px) 60px; overflow: hidden; }
+.lp h2 { font-size: clamp(34px, 4.6vw, 58px); line-height: 1.04; font-weight: 800; letter-spacing: -.02em; }
+.lp-caminho h2 { max-width: 1080px; margin: 0 auto; padding-right: max(0px, 100% - 13ch); }
+.lp-caminho ol { list-style: none; margin: 60px auto 0; padding: 0; max-width: 1080px; }
+.lp-caminho li { position: relative; min-height: 400px; display: flex; align-items: center; }
+.lp-caminho li > div { width: min(430px, 100%); margin-left: 40%; }
+.lp-caminho li:nth-child(even) > div { margin-left: 12%; }
+.lp-marco { position: absolute; left: 24%; top: 50%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--fundo); border: 6px solid var(--linha); z-index: 1; transition: border-color .3s; }
+li:nth-child(even) > .lp-marco { left: 70%; }
+.lp-marco.passou { border-color: #8b6cff; }
+.lp-linha { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lp-linha path { fill: none; stroke-width: 9; stroke-linecap: round; stroke: var(--linha); }
+.lp-linha .andado { stroke: #8b6cff; }
+.lp-andarilho { position: absolute; left: -46px; top: -84px; z-index: 2; pointer-events: none; will-change: transform; }
+.lp h3 { font-size: clamp(27px, 3vw, 38px); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; }
+.lp-caminho li p { margin: 12px 0 24px; max-width: 36ch; }
+.lp-folha { width: 118px; height: 150px; background: #fff; border: 3px solid var(--tinta); border-radius: 4px 26px 4px 4px; padding: 24px 16px; display: grid; gap: 9px; align-content: start; transform: rotate(-4deg); }
+.lp-folha b { height: 7px; background: #c9c5ea; border-radius: 4px; }
+.lp-folha b:nth-child(2) { background: var(--barulho); }
+.lp-folha b:last-child { width: 55%; }
+.lp-etapas { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 700; font-size: 16px; }
+.lp-etapas span { padding: 9px 15px 10px; border-radius: 99px; border: 3px dashed var(--suave); color: var(--suave); }
+.lp-etapas .feita { background: #2fb56b; border: 3px solid #2fb56b; color: #08240f; }
+.lp-etapas .atual { background: var(--foco); border: 3px solid var(--foco); color: #fff; }
+.lp-caminho blockquote { margin: 0; padding-left: 18px; border-left: 5px solid var(--barulho); font-size: 18px; }
+.lp-caminho mark { background: var(--barulho); color: var(--tinta); padding: 1px 4px; }
+.lp-caminho cite { display: block; margin-top: 8px; font-style: normal; font-size: 16px; color: var(--suave); }
+.lp-dias { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-weight: 700; font-size: 16px; }
+.lp-dias span { width: calc(74px + var(--v) * var(--dia, 20px)); max-width: 100%; background: var(--barulho); color: var(--tinta); padding: 6px 12px 7px; border-radius: 6px; white-space: nowrap; }
+
+/* Regras: uma acesa por vez */
+.lp-regras { background: var(--tinta); color: #fff; padding: clamp(90px, 12vw, 150px) clamp(20px, 5vw, 64px); }
+.lp-regras h2 { max-width: 1080px; margin: 0 auto; color: var(--barulho); font-size: 24px; letter-spacing: 0; }
+.lp-regras ul { list-style: none; margin: 34px auto 0; padding: 0; max-width: 1080px; }
+.lp-regras li { font-size: clamp(30px, 4.7vw, 60px); line-height: 1.1; font-weight: 700; letter-spacing: -.015em; padding: 22px 0; max-width: 22ch; color: #7d7ba8; transition: color .3s; }
+.lp-regras .acesa { color: #fff; }
+
+.lp-fim { background: #d5cbff; color: var(--tinta); text-align: center; padding: clamp(80px, 11vw, 140px) 20px; display: grid; justify-items: center; gap: 26px; }
+.lp-fim h2 { max-width: 15ch; }
+
+@media (max-width: 760px) {
+  .lp { font-size: 18px; }
+  .lp-pensamentos span { font-size: 15px; padding: 6px 12px 8px; }
+  .lp-pensamentos span:nth-child(1) { top: 22%; }
+  .lp-pensamentos span:nth-child(2) { top: 13%; right: 5%; }
+  .lp-pensamentos span:nth-child(3) { bottom: 4%; }
+  .lp-pensamentos span:nth-child(4) { bottom: 11%; }
+  .lp-pensamentos span:nth-child(5), .lp-pensamentos span:nth-child(6) { display: none; }
+  .lp-ruido { -webkit-mask-image: radial-gradient(ellipse 110vw 290px at 50% 52%, transparent 78%, #000 100%); mask-image: radial-gradient(ellipse 110vw 290px at 50% 52%, transparent 78%, #000 100%); }
+  .lp-antes p { font-size: 19px; }
+  .lp-dias { --dia: 11px; }
+  .lp-palco { padding-bottom: 16vh; }
+  .lp-caminho ol { margin-top: 30px; }
+  .lp-caminho li { min-height: 350px; }
+  .lp-caminho li > div, .lp-caminho li:nth-child(even) > div { margin-left: 25%; width: 75%; }
+  .lp-marco { left: 7%; }
+  li:nth-child(even) > .lp-marco { left: 13%; }
+  .lp-andarilho { left: -34px; top: -62px; }
+  .lp-andarilho .miolo { width: 68px; height: 68px; }
+  .lp-regras li { padding: 16px 0; }
+}
+@media (max-width: 360px), (max-height: 600px) { .lp-pensamentos span:nth-child(1), .lp-pensamentos span:nth-child(4) { display: none; } }
