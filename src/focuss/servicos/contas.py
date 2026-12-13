@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from focuss.dados.modelos import PerfilJogador, Usuario
 
+NOME_MAXIMO = 80
+EMAIL_MAXIMO = 254
 SENHA_MINIMA = 8
 SENHA_MAXIMA_BYTES = 72  # limite do bcrypt
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -21,15 +23,21 @@ class ErroCadastro(Exception):
     """Erro com mensagem pronta para mostrar ao aluno."""
 
 
+class EmailJaCadastrado(ErroCadastro):
+    pass
+
+
 def cadastrar(sessao: Session, nome: str, email: str, senha: str) -> Usuario:
-    nome, email = nome.strip(), normalizar_email(email)
+    nome, email = " ".join(nome.split()), normalizar_email(email)
     if not nome:
         raise ErroCadastro("Informe seu nome.")
-    if not _EMAIL.match(email):
+    if len(nome) > NOME_MAXIMO or not nome.isprintable():
+        raise ErroCadastro(f"Use um nome com até {NOME_MAXIMO} caracteres.")
+    if len(email) > EMAIL_MAXIMO or not _EMAIL.fullmatch(email):
         raise ErroCadastro("E-mail inválido.")
     validar_senha(senha)
     if sessao.scalar(select(Usuario.id).where(Usuario.email == email)) is not None:
-        raise ErroCadastro("Já existe uma conta com este e-mail.")
+        raise EmailJaCadastrado("Já existe uma conta com este e-mail.")
 
     usuario = Usuario(nome=nome, email=email, senha_hash=gerar_hash(senha))
     usuario.perfil = PerfilJogador(xp_total=0, sequencia=0)

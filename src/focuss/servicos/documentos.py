@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from focuss.dados.modelos import Documento, Trecho, Usuario
 from focuss.rag.chunking import dividir_em_trechos
-from focuss.rag.extracao_pdf import PdfInvalido, TextoExtraido, extrair_texto
+from focuss.rag.extracao_pdf import PdfInvalido, TextoExtraido
+from focuss.rag.leitor_pdf import extrair_isolado
+
+MAXIMO_POR_ALUNO = 50  # o texto fica no banco: sem teto, uma conta encheria o disco
 
 
 def enviar_documento(
@@ -22,7 +26,12 @@ def enviar_documento(
     nome = _nome_seguro(nome_arquivo)
     if not nome.lower().endswith(".pdf"):
         raise PdfInvalido("Só aceitamos arquivos .pdf.")
-    extraido = extrair_texto(conteudo)
+    quantos = sessao.scalar(
+        select(func.count()).select_from(Documento).where(Documento.usuario_id == usuario.id)
+    )
+    if quantos >= MAXIMO_POR_ALUNO:
+        raise PdfInvalido(f"Você já tem {MAXIMO_POR_ALUNO} materiais, que é o limite por conta.")
+    extraido = extrair_isolado(conteudo)
     documento = Documento(
         usuario=usuario,
         nome_arquivo=nome,

@@ -1,0 +1,17 @@
+# Focuss neste computador, acessível de fora por um túnel https (Tailscale Funnel).
+#   docker compose -f compose.yaml -f compose.gpu.yaml -f compose.tunel.yaml up -d --build
+# Passo a passo em deploy/README.md. Precisa de FOCUSS_SECRET_KEY e FOCUSS_URL_BASE no .env.
+services:
+  ollama:
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"         # não descarrega o modelo: recarregar leva minutos
+      OLLAMA_CONTEXT_LENGTH: "8192"
+  api:
+    # Só este computador alcança a porta; de fora, entra apenas pelo túnel (https).
+    ports: !override
+      - "127.0.0.1:${FOCUSS_PORTA:-8000}:8000"
+    environment:
+      FOCUSS_HTTPS: "1"
+      # O túnel informa o IP de cada aluno num cabeçalho; sem isto, todos pareceriam o mesmo
+      # e um poderia travar o login dos outros. Seguro só porque a porta acima é local.
+      FORWARDED_ALLOW_IPS: "*"

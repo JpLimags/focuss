@@ -11,7 +11,7 @@
 
 services:
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.19
     volumes:
       - modelos:/root/.ollama
     healthcheck:
@@ -25,7 +25,7 @@ services:
 
   # Baixa o modelo uma vez (fica no volume "modelos") e termina.
   modelo:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.19
     depends_on:
       ollama:
         condition: service_healthy
@@ -45,9 +45,15 @@ services:
       FOCUSS_LLM_URL: http://ollama:11434/v1
       FOCUSS_LLM_MODELO: ${FOCUSS_LLM_MODELO:-qwen3:8b}
       FOCUSS_LLM_CHAVE: ollama
+      TZ: America/Sao_Paulo        # o "hoje" das revisões vira à meia-noite do Brasil
       FOCUSS_LLM_RACIOCINIO: none   # qwen3 sem "pensar" em voz alta: ~2x mais rápido
     volumes:
       - dados:/app/data
+    # Se alguém invadir a API, não ganha poderes no computador nem toma a memória toda.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 4g
+    pids_limit: 300
     depends_on:
       modelo:
         condition: service_completed_successfully

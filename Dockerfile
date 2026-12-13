@@ -28,4 +28,4 @@ RUN useradd --create-home focuss && mkdir -p /app/data && chown focuss /app/data
 USER focuss
 
 EXPOSE 8000
-CMD ["uvicorn", "focuss.api.app:criar_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "focuss.api.app:criar_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]

@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from focuss.dados.modelos import TokenRedefinicao, Usuario
+from focuss.servicos import sessoes
 from focuss.servicos.contas import ErroCadastro, gerar_hash, normalizar_email, validar_senha
 
 VALIDADE = timedelta(minutes=30)
@@ -56,6 +57,7 @@ def redefinir_senha(sessao: Session, token: str, nova_senha: str, agora: datetim
     for t in usuario.tokens_redefinicao:
         if t.usado_em is None:
             t.usado_em = agora
+    sessoes.encerrar_todas(sessao, usuario)  # quem tinha entrado com a senha antiga sai
     sessao.flush()
     return usuario
 

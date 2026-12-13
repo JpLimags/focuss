@@ -9,6 +9,9 @@ pypdf==6.21.4
 sentence-transformers==6.2.0
 faiss-cpu==1.15.1
 numpy==2.5.4
+# Vêm com o PyTorch; fixadas aqui porque as versões que ele traz têm falhas conhecidas.
+filelock==4.5.3
+setuptools==84.2.1
 
 # Web
 fastapi==0.162.0

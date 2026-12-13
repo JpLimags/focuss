@@ -13,6 +13,8 @@ def _ignorar_env_local(monkeypatch):
         "FOCUSS_LLM_CHAVE",
         "FOCUSS_SMTP_HOST",
         "FOCUSS_URL_BASE",
+        "FOCUSS_HTTPS",
+        "FOCUSS_SECRET_KEY",
     ):
         monkeypatch.delenv(nome, raising=False)
 

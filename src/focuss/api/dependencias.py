@@ -13,9 +13,11 @@ from sqlalchemy.orm import Session
 
 from focuss.dados.modelos import Usuario
 from focuss.rag.geracao import ClienteLLM
+from focuss.servicos import sessoes
+from focuss.servicos.limites import Limites, Ocupado
 from focuss.servicos.recuperacao import MotorBusca
 
-CHAVE_USUARIO = "usuario_id"
+CHAVE_LOGIN = "login"
 CHAVE_INICIO_SESSAO = "inicio_sessao"
 
 
@@ -32,9 +34,17 @@ def sessao_banco(request: Request) -> Iterator[Session]:
 Banco = Annotated[Session, Depends(sessao_banco)]
 
 
-def usuario_logado(request: Request, sessao: Banco) -> Usuario:
-    usuario_id = request.session.get(CHAVE_USUARIO)
-    usuario = sessao.get(Usuario, usuario_id) if usuario_id else None
+def agora(request: Request) -> datetime:
+    """Momento atual com fuso (UTC). Nos testes, o relógio é fixo."""
+    return request.app.state.relogio()
+
+
+Agora = Annotated[datetime, Depends(agora)]
+
+
+def usuario_logado(request: Request, sessao: Banco, momento: Agora) -> Usuario:
+    codigo = request.session.get(CHAVE_LOGIN)
+    usuario = sessoes.usuario_da_sessao(sessao, codigo, momento) if codigo else None
     if usuario is None:
         request.session.clear()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Faça login para continuar.")
@@ -44,12 +54,23 @@ def usuario_logado(request: Request, sessao: Banco) -> Usuario:
 Logado = Annotated[Usuario, Depends(usuario_logado)]
 
 
-def agora(request: Request) -> datetime:
-    """Momento atual com fuso (UTC). Nos testes, o relógio é fixo."""
-    return request.app.state.relogio()
+def limites(request: Request) -> Limites:
+    return request.app.state.limites
 
 
-Agora = Annotated[datetime, Depends(agora)]
+Freios = Annotated[Limites, Depends(limites)]
+
+
+def endereco(request: Request) -> str:
+    """IP de quem pediu. Atrás do túnel, o uvicorn só o conhece com FORWARDED_ALLOW_IPS."""
+    return request.client.host if request.client else ""
+
+
+Endereco = Annotated[str, Depends(endereco)]
+
+
+def muitos_pedidos(mensagem: str) -> HTTPException:
+    return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, mensagem)
 
 
 def hoje(momento: Agora) -> date:
@@ -67,14 +88,28 @@ def motor_busca(request: Request) -> MotorBusca:
 Motor = Annotated[MotorBusca, Depends(motor_busca)]
 
 
-def cliente_llm(request: Request) -> ClienteLLM:
+def cliente_llm(
+    request: Request, usuario: Logado, freios: Freios, momento: Agora
+) -> Iterator[ClienteLLM]:
+    """Entrega a IA para esta conta, segurando uma vaga na fila até o pedido terminar."""
     cliente = request.app.state.cliente_llm
     if cliente is None:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "Gerador de cartões não configurado. Defina FOCUSS_LLM_URL e FOCUSS_LLM_MODELO.",
         )
-    return cliente
+    if not freios.geracao.permitir(str(usuario.id), momento):
+        raise muitos_pedidos(
+            f"Você já usou a IA {freios.geracao.maximo} vezes na última hora. Tente mais tarde."
+        )
+    try:
+        with freios.vagas_ia.ocupar(usuario.id):
+            yield cliente
+    except Ocupado as erro:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "A IA está ocupada agora. Espere um minuto e tente de novo.",
+        ) from erro
 
 
 LLM = Annotated[ClienteLLM, Depends(cliente_llm)]

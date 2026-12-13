@@ -52,6 +52,9 @@ class Usuario(Base):
     tokens_redefinicao: Mapped[list[TokenRedefinicao]] = relationship(
         back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
     )
+    sessoes: Mapped[list[SessaoLogin]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class Documento(Base):
@@ -213,6 +216,19 @@ class ConquistaObtida(Base):
     concedida_em: Mapped[datetime] = mapped_column(default=_agora)
 
     usuario: Mapped[Usuario] = relationship(back_populates="conquistas")
+
+
+class SessaoLogin(Base):
+    """Login ativo em um aparelho. Guardamos só o hash do código que está no cookie."""
+
+    __tablename__ = "sessoes_login"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), index=True
+    )
+    codigo_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expira_em: Mapped[datetime]
 
 
 class TokenRedefinicao(Base):

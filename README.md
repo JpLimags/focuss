@@ -40,10 +40,16 @@ Outro modelo: `FOCUSS_LLM_MODELO=llama3.1:8b docker compose up -d`. Outra porta:
 `FOCUSS_PORTA=8080`.
 
 Sem placa de vídeo o `qwen3:8b` leva minutos por geração; com uma RTX 4060 (8 GB),
-cerca de 10 segundos. Para um servidor sem GPU, prefira um provedor externo (veja abaixo).
+de 10 a 15 segundos. A primeira geração depois de ligar demora uns 2 minutos, enquanto o
+modelo carrega e aquece na placa. Para um servidor sem GPU, prefira um provedor externo
+(veja abaixo).
 Não rode o Ollama do computador e o do container ao mesmo tempo: os dois disputam a
 memória da placa e tudo fica lento. Também não monte a pasta `~/.ollama` do Windows no
 container: o Ollama do Linux grava links que o do Windows não consegue ler.
+
+### No ar, para usar pelo celular
+Neste PC com um túnel https (`deploy/ligar.ps1`) ou na nuvem com o Modal: veja
+[deploy/README.md](deploy/README.md).
 
 ## Gerador de cartões (LLM)
 Copie `.env.exemplo` para `.env` e preencha `FOCUSS_LLM_URL`, `FOCUSS_LLM_MODELO` e

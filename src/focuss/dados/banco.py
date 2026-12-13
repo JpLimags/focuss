@@ -24,7 +24,9 @@ def criar_engine(url: str | None = None) -> Engine:
         if url.startswith("sqlite:///"):
             pasta = os.path.dirname(url.removeprefix("sqlite:///"))
             os.makedirs(pasta or ".", exist_ok=True)
-        engine = create_engine(url)
+        # No SQLite, quem chega com o banco ocupado espera até 15 s em vez de falhar logo.
+        espera = {"timeout": 15} if url.startswith("sqlite") else {}
+        engine = create_engine(url, connect_args=espera)
     if engine.dialect.name == "sqlite":
         event.listen(engine, "connect", _ativar_chaves_estrangeiras)
     return engine

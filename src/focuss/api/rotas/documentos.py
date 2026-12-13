@@ -3,7 +3,15 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 
-from focuss.api.dependencias import LLM, Banco, Logado, Motor
+from focuss.api.dependencias import (
+    LLM,
+    Agora,
+    Banco,
+    Freios,
+    Logado,
+    Motor,
+    muitos_pedidos,
+)
 from focuss.api.esquemas import (
     CartaoSaida,
     DadosGeracao,
@@ -17,23 +25,38 @@ from focuss.rag.extracao_pdf import ErroPdf, PdfGrandeDemais
 from focuss.rag.geracao import ErroGeracao
 from focuss.servicos.documentos import enviar_documento
 from focuss.servicos.geracao import gerar_rascunhos
+from focuss.servicos.limites import Ocupado
 
 router = APIRouter(prefix="/api/documentos", tags=["documentos"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def rota_enviar(
-    arquivo: UploadFile, usuario: Logado, sessao: Banco, motor: Motor
+def rota_enviar(
+    arquivo: UploadFile,
+    usuario: Logado,
+    sessao: Banco,
+    motor: Motor,
+    agora: Agora,
+    freios: Freios,
 ) -> DocumentoSaida:
+    # Rota comum (não async) de propósito: roda em outra thread e não trava os outros alunos.
+    if not freios.envio.permitir(str(usuario.id), agora):
+        raise muitos_pedidos("Muitos envios na última hora. Tente de novo mais tarde.")
     limite = extracao_pdf.TAMANHO_MAXIMO_BYTES
-    conteudo = await arquivo.read(limite + 1)  # não carrega arquivos gigantes inteiros
+    conteudo = arquivo.file.read(limite + 1)  # não carrega arquivos gigantes inteiros
     try:
         if len(conteudo) > limite:
             raise PdfGrandeDemais(f"O arquivo passa de {limite // (1024 * 1024)} MB.")
-        documento, extraido = enviar_documento(sessao, usuario, arquivo.filename or "", conteudo)
+        with freios.vagas_pdf.ocupar(usuario.id):
+            documento, extraido = enviar_documento(
+                sessao, usuario, arquivo.filename or "", conteudo
+            )
+            sessao.commit()  # libera o banco: indexar demora e travaria quem fosse gravar
+            motor.indexar(documento)
     except ErroPdf as erro:
         raise HTTPException(422, str(erro)) from erro
-    motor.indexar(documento)
+    except Ocupado as erro:
+        raise HTTPException(503, "Há outros PDFs sendo lidos. Tente em um minuto.") from erro
     return DocumentoSaida.de(documento, extraido.paginas_sem_texto)
 
 
@@ -53,9 +76,13 @@ def rota_buscar_trechos(
     usuario: Logado,
     sessao: Banco,
     motor: Motor,
+    agora: Agora,
+    freios: Freios,
     topico: Annotated[str, Query(min_length=1, max_length=200)],
     k: Annotated[int, Query(ge=1, le=20)] = 5,
 ) -> list[TrechoSaida]:
+    if not freios.busca.permitir(str(usuario.id), agora):
+        raise muitos_pedidos("Muitas buscas seguidas. Espere um pouco e tente de novo.")
     documento = _documento_do_usuario(sessao, usuario, documento_id)
     return [
         TrechoSaida(id=t.id, pagina=t.pagina, texto=t.texto, similaridade=round(nota, 4))

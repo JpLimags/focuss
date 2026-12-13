@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+hospedagem = ["modal>=1.7"]  # publicar na nuvem (deploy/README.md)
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -10,6 +10,8 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError, PyPdfError
 
 TAMANHO_MAXIMO_BYTES = 20 * 1024 * 1024
+MAXIMO_PAGINAS = 500
+MAXIMO_CARACTERES = 1_000_000  # umas 400 páginas cheias; acima disso a indexação pesa
 MINIMO_CARACTERES = 20  # abaixo disso o PDF é tratado como "sem texto selecionável"
 
 
@@ -54,14 +56,17 @@ class TextoExtraido:
 
 
 def extrair_texto(conteudo: bytes) -> TextoExtraido:
-    _validar_bytes(conteudo)
+    validar_bytes(conteudo)
     leitor = _abrir(conteudo)
+    _validar_paginas(leitor)
     paginas = tuple(
         Pagina(numero=i, texto=_limpar(_texto_da_pagina(pagina)))
         for i, pagina in enumerate(leitor.pages, start=1)
     )
     if not paginas:
         raise PdfInvalido("O PDF não tem páginas.")
+    if sum(len(p.texto) for p in paginas) > MAXIMO_CARACTERES:
+        raise PdfGrandeDemais("O PDF tem texto demais. Divida em partes menores e envie de novo.")
     if _contar_caracteres(paginas) < MINIMO_CARACTERES:
         raise PdfSemTexto(
             "Não encontramos texto selecionável neste PDF. Ele parece ser uma imagem "
@@ -70,7 +75,7 @@ def extrair_texto(conteudo: bytes) -> TextoExtraido:
     return TextoExtraido(paginas)
 
 
-def _validar_bytes(conteudo: bytes) -> None:
+def validar_bytes(conteudo: bytes) -> None:
     if len(conteudo) > TAMANHO_MAXIMO_BYTES:
         limite_mb = TAMANHO_MAXIMO_BYTES // (1024 * 1024)
         raise PdfGrandeDemais(f"O arquivo passa de {limite_mb} MB. Envie um PDF menor.")
@@ -88,11 +93,23 @@ def _abrir(conteudo: bytes) -> PdfReader:
         raise PdfInvalido("Não foi possível ler o PDF. O arquivo pode estar corrompido.") from erro
 
 
+def _validar_paginas(leitor: PdfReader) -> None:
+    try:
+        total = len(leitor.pages)
+    # Estrutura interna quebrada ou feita de propósito (ex.: páginas que apontam para si).
+    except (PyPdfError, KeyError, ValueError, TypeError, AttributeError, RecursionError) as erro:
+        raise PdfInvalido("Não foi possível ler o PDF. O arquivo pode estar corrompido.") from erro
+    if total > MAXIMO_PAGINAS:
+        raise PdfGrandeDemais(
+            f"O PDF tem {total} páginas e o limite é {MAXIMO_PAGINAS}. Envie só a parte da aula."
+        )
+
+
 def _texto_da_pagina(pagina) -> str:
     try:
         return pagina.extract_text() or ""
     # Erros que o pypdf costuma lançar em páginas malformadas; a página é tratada como vazia.
-    except (PyPdfError, KeyError, ValueError, TypeError, AttributeError):
+    except (PyPdfError, KeyError, ValueError, TypeError, AttributeError, RecursionError):
         return ""
 
 
