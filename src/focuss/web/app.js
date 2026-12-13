@@ -1,5 +1,5 @@
 /* Focuss: front-end em JS puro. Cada tela chama a API (/api/...) e desenha o HTML.
-   Rotas por hash: #/entrar, #/redefinir/<token>, #/hoje, #/trilha, #/itens/<etapa>,
+   Rotas por hash: #/inicio (landing, em inicio.js), #/entrar, #/redefinir/<token>, #/hoje, #/trilha, #/itens/<etapa>,
    #/etapa, #/resultado, #/materiais, #/rascunhos/<doc>, #/sessao, #/resumo,
    #/progresso, #/ajustes. Todo texto que vem da API passa por esc(). */
 "use strict";
@@ -64,7 +64,7 @@ const ITENS_MENU = [
 ];
 
 function desenharMoldura(rotaAtual) {
-  const logado = Boolean(estado.eu);
+  const logado = Boolean(estado.eu) && rotaAtual !== "inicio";
   document.getElementById("app").classList.toggle("sem-menu", !logado);
   ["lateral", "topo", "menu-inferior"].forEach((id) => {
     document.getElementById(id).hidden = !logado;
@@ -112,15 +112,18 @@ async function atualizarEu() {
 }
 
 /* ---------- roteador ---------- */
-const ROTAS_PUBLICAS = ["entrar", "redefinir"];
+const ROTAS_PUBLICAS = ["inicio", "entrar", "redefinir"];
 async function rotear() {
   const vez = ++navegacao.vez;
   const [rota, parametro] = (location.hash.replace(/^#\//, "") || "hoje").split("/");
   if (!estado.eu && !ROTAS_PUBLICAS.includes(rota)) {
     await atualizarEu();
     if (vez !== navegacao.vez) return;
-    if (!estado.eu) { location.hash = "#/entrar"; return; }
+    // Endereço puro, sem tela pedida: quem não entrou vê a página inicial.
+    if (!estado.eu) { location.replace(location.hash ? "#/entrar" : "#/inicio"); return; }
   }
+  document.body.classList.toggle("na-inicio", rota === "inicio");
+  if (vez > 1) scrollTo(0, 0);
   desenharMoldura(rota);
   const tela_ = telas[rota] || telas.hoje;
   try {
@@ -193,10 +196,12 @@ function mioloFala(humor, texto, tamanho = 84) {
   return `<div class="miolo-fala">${miolo(humor, tamanho)}<p class="balao">${texto}</p></div>`;
 }
 
-telas.entrar = function () {
+telas.inicio = () => desenharInicio(tela);
+
+telas.entrar = function (parametro) {
   estado.eu = null;
   desenharMoldura("entrar");
-  let modo = "entrar";  // "entrar", "cadastro" ou "esqueci"
+  let modo = parametro === "cadastro" ? "cadastro" : "entrar";  // "entrar", "cadastro" ou "esqueci"
   const desenhar = (erro = "", ok = "") => {
     if (modo === "esqueci") {
       tela.innerHTML = `
@@ -224,7 +229,7 @@ telas.entrar = function () {
     }
     tela.innerHTML = `
       <div class="entrar"><form class="cartao" id="form-entrar">
-        <div class="marca-miolo">${miolo("feliz", 64)}<div class="marca">Focu<span>ss</span></div></div>
+        <div class="marca-miolo">${miolo("feliz", 64)}<a class="marca" href="#/inicio">Focu<span>ss</span></a></div>
         <p class="nota">Estude seus PDFs em sessões curtas, no seu ritmo.</p>
         <div class="abas">
           <button type="button" data-modo="entrar" class="${modo === "entrar" ? "ativa" : ""}">Entrar</button>

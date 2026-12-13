@@ -73,7 +73,7 @@ def test_atividade_dos_ultimos_28_dias(cliente, trecho_id):
 
 def test_front_end_servido_na_raiz(cliente):
     r = cliente.get("/")
-    assert r.status_code == 200 and "<title>Focuss</title>" in r.text
+    assert r.status_code == 200 and "<title>Focuss" in r.text
     assert cliente.get("/app.js").status_code == 200
     assert cliente.get("/api/eu").status_code == 200  # a API continua respondendo
 
