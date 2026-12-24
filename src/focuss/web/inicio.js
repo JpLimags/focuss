@@ -16,6 +16,8 @@ const PENSAMENTOS = ["será que tranquei a porta?", "só um vídeo rápido", "a 
   "li essa linha três vezes", "que fome", "responder a mensagem de ontem"];
 const PERGUNTA = ["A", "mitocôndria", "produz", "a", null, "da", "célula."];
 const OPCOES = ["energia", "água", "parede"];
+// Sempre a versão mais nova publicada nas Releases do GitHub (o baixar.svg é o QR deste link).
+const LINK_APP = "https://github.com/JpLimags/focuss/releases/latest/download/Focuss.apk";
 const REGRAS = [
   "As perguntas saem só do seu PDF, e cada uma mostra o trecho de onde veio.",
   "Faltou um dia? A sequência aguenta um descanso por semana.",
@@ -76,6 +78,18 @@ function desenharInicio(tela) {
     <section class="lp-regras" id="lp-regras">
       <h2>Feito para cabeça que viaja</h2>
       <ul>${REGRAS.map((r) => `<li>${r}</li>`).join("")}</ul>
+    </section>
+
+    <section class="lp-app" id="lp-app">
+      <div>
+        <h2>Leve o Miolo no bolso</h2>
+        <p>O app para Android tem tudo o que está aqui, com a mesma conta. No iPhone, use pelo navegador.</p>
+        <a class="lp-botao" href="${LINK_APP}" id="lp-baixar">Baixar para Android</a>
+        <p class="lp-miudo">50 MB, Android 7 ou mais recente. O celular vai pedir permissão para instalar,
+          porque o app não vem da Play Store.</p>
+      </div>
+      <figure><img src="baixar.svg" width="212" height="212" alt="QR code para baixar o app">
+        <figcaption>Aponte a câmera do celular</figcaption></figure>
     </section>
 
     <section class="lp-fim" id="lp-fim">
